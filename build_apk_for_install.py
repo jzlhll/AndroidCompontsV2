@@ -26,7 +26,7 @@ ANDROID_LIBRARIES = (
 )
 JVM_LIBRARIES = ("ClassNameAnnotations", "ClassNameAnnotations-ksp")
 PROJECT_DIRS = {"child-monitor": "child-monitor/androidApp", "picnote": "PicNote"}
-BUILD_DESCRIPTION = "编译指定的 Gradle 子项目，并可将生成的 APK 通过 MyDroid 分片传到多台手机。"
+BUILD_DESCRIPTION = "编译指定的 Gradle 子项目，并可将 APK 发送到 MyDroid 的「安装 APK」页面。"
 
 
 def parse_phone(target):
@@ -43,10 +43,11 @@ def parse_phone(target):
     return str(address), port
 
 
-def parse_args(description=BUILD_DESCRIPTION, additional_help=""):
+def parse_args(description=BUILD_DESCRIPTION):
+    command = "./%(prog)s"
     parser = argparse.ArgumentParser(
         description=description,
-        usage="%(prog)s <project> [debug|release] [clean|no-clean] [IP:PORT ...]",
+        usage=f"{command} <project> [debug|release] [clean|no-clean] [--no-build] [IP:PORT ...]",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "可生成 APK 的项目\n  " + ", ".join(APP_PROJECTS) + "\n\n"
@@ -54,10 +55,9 @@ def parse_args(description=BUILD_DESCRIPTION, additional_help=""):
             + ", ".join(ANDROID_LIBRARIES[6:]) + "\n\n"
             "JVM 库（统一执行 assemble）\n  " + ", ".join(JVM_LIBRARIES) + "\n\n"
             "示例\n"
-            "  ./%(prog)s mydroid\n"
-            "  ./%(prog)s mydroid release clean 192.168.1.10:15555 192.168.1.11:15555\n"
-            "  ./%(prog)s mydroid 192.168.1.10:15555 '[fd00::10]:15555'"
-            + additional_help
+            f"  {command} mydroid\n"
+            f"  {command} mydroid release clean 192.168.1.10:15555 192.168.1.11:15555\n"
+            f"  {command} mydroid --no-build 192.168.1.10:15555 '[fd00::10]:15555'"
         ),
     )
     parser.add_argument("project", metavar="project", help="Gradle 子项目名")
@@ -65,15 +65,23 @@ def parse_args(description=BUILD_DESCRIPTION, additional_help=""):
         "options", nargs="*", metavar="options",
         help="可省略 debug/release 和 clean/no-clean，默认 debug、no-clean。手机地址可重复。",
     )
+    parser.add_argument(
+        "--no-build", action="store_true",
+        help="查找指定变体的已有 APK，跳过 Gradle。提供手机地址时继续发送。",
+    )
     if len(sys.argv) == 1:
         parser.print_help(sys.stderr)
         parser.exit(2)
-    args = parser.parse_args()
+    args = parser.parse_intermixed_args()
     if args.project not in APP_PROJECTS + ANDROID_LIBRARIES + JVM_LIBRARIES:
         parser.error(f"unknown Gradle project {args.project!r}. See --help for available projects")
     options = args.options
     variant = options.pop(0) if options and options[0] in ("debug", "release") else "debug"
     clean = options.pop(0) == "clean" if options and options[0] in ("clean", "no-clean") else False
+    if args.no_build and clean:
+        parser.error("--no-build cannot be combined with clean")
+    if args.no_build and args.project not in APP_PROJECTS:
+        parser.error(f"project {args.project!r} does not produce an APK for --no-build")
     phones = []
     for target in options:
         try:
@@ -82,7 +90,7 @@ def parse_args(description=BUILD_DESCRIPTION, additional_help=""):
             parser.error(f"invalid phone address {target!r}. Expected IPv4:PORT or [IPv6]:PORT")
     if phones and args.project not in APP_PROJECTS:
         parser.error(f"project {args.project!r} does not produce an APK to send")
-    return args.project, variant, clean, phones
+    return args.project, variant, clean, args.no_build, phones
 
 
 def build(project, variant, clean):
@@ -172,14 +180,18 @@ def upload_chunk(phone, route, fields, chunk):
     request(phone, route, b"".join(parts), content_type)
 
 
-def upload_apk(apk, build_info, phone):
+def require_mode(phone, expected_mode):
     mode = request(phone, "/get-mode", timeout=10)
-    if mode != "InstallApk":
-        raise RuntimeError(f"MyDroid must be in InstallApk mode (current mode: {mode!r})")
+    if mode != expected_mode:
+        raise RuntimeError(f"MyDroid must be in {expected_mode} mode (current mode: {mode!r})")
+
+
+def upload_apk(apk, build_info, phone):
+    require_mode(phone, "InstallApk")
     upload_apk_chunks(apk, phone, route_prefix="/apk", build_info=build_info)
 
 
-def upload_apk_chunks(apk, phone, *, route_prefix="", build_info=None, check_connection=None,
+def upload_apk_chunks(apk, phone, *, route_prefix="", build_info=None, required_mode=None,
                       merge_guard=nullcontext):
     session = {"fileName": apk.name, "uploadId": uuid4().hex, "hashMode": "stream"}
     md5_digest = hashlib.md5(usedforsecurity=False)
@@ -196,11 +208,13 @@ def upload_apk_chunks(apk, phone, *, route_prefix="", build_info=None, check_con
                 chunk_size = size
                 break
         total_chunks = (stat.st_size + chunk_size - 1) // chunk_size
+        if required_mode is not None:
+            require_mode(phone, required_mode)
         merging = False
         try:
             for index in range(1, total_chunks + 1):
-                if check_connection is not None:
-                    check_connection()
+                if index > 1 and required_mode is not None:
+                    require_mode(phone, required_mode)
                 chunk = source.read(chunk_size)
                 if not chunk:
                     raise RuntimeError(f"APK changed during upload: {apk}")
@@ -225,8 +239,8 @@ def upload_apk_chunks(apk, phone, *, route_prefix="", build_info=None, check_con
                 sha256 = sha256_digest.hexdigest()
                 merge["buildInfo"] = dict(build_info, sha256=sha256)
                 print(f"APK SHA-256: {sha256}", flush=True)
-            if check_connection is not None:
-                check_connection()
+            if required_mode is not None:
+                require_mode(phone, required_mode)
             with merge_guard():
                 print("整理中...", flush=True)
                 # 合并请求发出后由服务端负责清理分片。
@@ -248,10 +262,11 @@ def upload_apk_chunks(apk, phone, *, route_prefix="", build_info=None, check_con
                     print(f"Upload cleanup failed: {error}", file=sys.stderr)
 
 
-def main(upload=upload_apk, description=BUILD_DESCRIPTION, additional_help=""):
-    project, variant, clean, phones = parse_args(description, additional_help)
+def main(upload=upload_apk, description=BUILD_DESCRIPTION):
+    project, variant, clean, no_build, phones = parse_args(description)
     try:
-        build(project, variant, clean)
+        if not no_build:
+            build(project, variant, clean)
         if project not in APP_PROJECTS:
             return 0
         apk, build_info = find_apk(project, variant)
@@ -259,7 +274,8 @@ def main(upload=upload_apk, description=BUILD_DESCRIPTION, additional_help=""):
         print(f"Gradle build failed with exit code {error.returncode}", file=sys.stderr)
         return error.returncode if error.returncode > 0 else 128 - error.returncode
     except (OSError, RuntimeError, ValueError) as error:
-        print(f"Build error: {error}", file=sys.stderr)
+        stage = "APK lookup" if no_build else "Build"
+        print(f"{stage} error: {error}", file=sys.stderr)
         return 1
 
     print(f"APK: {apk}", flush=True)
