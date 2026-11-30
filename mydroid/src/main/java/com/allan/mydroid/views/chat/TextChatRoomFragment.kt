@@ -30,7 +30,6 @@ import com.au.module_android.Globals
 import com.au.module_android.clipboard.ClipBoardHelp
 import com.au.module_android.utils.ImeHelper
 import com.au.module_android.utils.ViewBackgroundBuilder
-import com.au.module_android.utils.changeBarsColor
 import com.au.module_android.utils.dp
 import com.au.module_android.utils.gone
 import com.au.module_android.utils.hideImeNew
@@ -407,9 +406,7 @@ class TextChatRoomFragment : AbsLiveFragment<FragmentTextChatRoomBinding>() {
     }
 
     override fun immersiveMode(): ImmersiveMode {
-        return ImmersiveMode.FullImmersive { _, _ ->
-            requireActivity().changeBarsColor()
-        }
+        return ImmersiveMode.FullImmersive()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

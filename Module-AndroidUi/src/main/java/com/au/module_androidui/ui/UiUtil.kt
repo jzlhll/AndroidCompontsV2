@@ -4,6 +4,7 @@ import android.app.Activity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
@@ -146,16 +147,26 @@ fun finishAbsFragment(clz: Class<out Fragment>) {
  * 在 android.R.id.content 上应用系统栏避让，并向内容分发剩余 Insets。
  */
 fun ImmersiveMode.applyWindowInsets(root: View, insets: WindowInsetsCompat): WindowInsetsCompat {
+    return applyWindowInsets(insets) { padding ->
+        root.updatePadding(padding.left, padding.top, padding.right, padding.bottom)
+    }
+}
+
+/** 应用当前策略的系统栏间距，向子 View 分发剩余 Insets。 */
+fun ImmersiveMode.applyWindowInsets(
+    insets: WindowInsetsCompat,
+    applyPadding: (Insets) -> Unit,
+): WindowInsetsCompat {
     val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
     if (this is ImmersiveMode.FullImmersive) {
-        root.updatePadding(left = 0, top = 0, right = 0, bottom = 0)
+        applyPadding(Insets.NONE)
         barsHeightCallback?.invoke(bars.top, bars.bottom)
         return insets
     }
 
     val top = if (isPaddingStatusBar()) bars.top else 0
     val bottom = if (isPaddingNavigationBar()) bars.bottom else 0
-    root.updatePadding(left = bars.left, top = top, right = bars.right, bottom = bottom)
+    applyPadding(Insets.of(bars.left, top, bars.right, bottom))
     // 按容器已避让的距离缩减所有类型的 Insets（含 IME），子级应直接使用剩余值，避免重复扣除导航栏。
     return insets.inset(bars.left, top, bars.right, bottom)
 }

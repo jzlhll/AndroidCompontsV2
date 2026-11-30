@@ -22,6 +22,7 @@ class FileManagerFragment : BindingFragment<FragmentFileManagerBinding>() {
     override fun toolbarInfo() = YourToolbarInfo.Defaults(getString(R.string.file_manager))
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {
+        realRoot?.setBackgroundResource(com.au.module_androidcolor.R.color.windowBackground)
         toolbar?.normalBinding?.backIcon?.onClick { findNavController().navigateUp() }
         val titles = listOf(R.string.files_received, R.string.file_references, R.string.share_in)
         binding.filePager.adapter = object : FragmentStateAdapter(this) {

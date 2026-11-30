@@ -1,6 +1,8 @@
 <resources>
     <string name="preview_close">Close preview</string>
-    <string name="preview_playback_settings">Playback settings</string>
+    <string name="preview_playback_speed">Playback speed</string>
+    <string name="preview_audio_track">Audio track</string>
+    <string name="preview_auto_play">Auto-play when opened</string>
     <string name="preview_center_zoom">Centered zoom</string>
     <string name="preview_next_frame">Next frame</string>
     <string name="preview_next_frame_drag">Advance one frame or a small interval</string>

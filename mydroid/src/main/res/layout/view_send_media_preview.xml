@@ -17,6 +17,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:visibility="gone"
+            app:controller_layout_id="@layout/preview_video_player_controls"
             app:surface_type="texture_view"
             app:resize_mode="fit"
             app:buffered_color="@color/transfer_preview_track"

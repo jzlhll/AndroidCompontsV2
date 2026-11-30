@@ -3,25 +3,19 @@ package com.allan.mydroid
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.view.View
 import android.view.WindowManager
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.core.view.ViewCompat
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentManager
 import androidx.navigation.NavController
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.NavHostFragment
 import com.allan.mydroid.databinding.ActivityMyDroidBinding
 import com.allan.mydroid.views.send.SendListSelectorFragment
 import com.au.module_android.utils.changeBarsColor
+import com.au.module_androidui.ui.AbsNav2Activity
 import com.au.module_androidui.ui.base.AbsFragment
-import com.au.module_androidui.ui.base.IFullWindow
-import com.au.module_androidui.ui.base.ImmersiveMode
-import com.au.module_androidui.ui.bindings.BindingActivity
 
 /** MyDroid 唯一业务 Activity，统一承载官方 Fragment Navigation。 */
-class MyDroidActivity : BindingActivity<ActivityMyDroidBinding>() {
+class MyDroidActivity : AbsNav2Activity<ActivityMyDroidBinding>() {
     companion object {
         const val ACTION_OPEN_SEND_SELECTOR = "com.allan.mydroid.action.OPEN_SEND_SELECTOR"
         const val EXTRA_AUTO_ENTER_SEND = "extra_auto_enter_send"
@@ -30,9 +24,7 @@ class MyDroidActivity : BindingActivity<ActivityMyDroidBinding>() {
         private const val KEY_PENDING_AUTO_ENTER_SEND = "pending_auto_enter_send"
     }
 
-    override val isNotCacheFragment = false
-
-    private val navHostFragment: NavHostFragment
+    override val navHostFragment: NavHostFragment
         get() = supportFragmentManager.findFragmentById(R.id.myDroidNavHost) as NavHostFragment
 
     private val navController: NavController
@@ -44,16 +36,14 @@ class MyDroidActivity : BindingActivity<ActivityMyDroidBinding>() {
     private val destinationChangedListener =
         NavController.OnDestinationChangedListener { _, destination, _ ->
             updateKeepScreenOn(destination.id)
-        }
-
-    private val fragmentLifecycleCallbacks = object : FragmentManager.FragmentLifecycleCallbacks() {
-        override fun onFragmentResumed(fm: FragmentManager, fragment: Fragment) {
-            if (fragment == fm.primaryNavigationFragment) {
-                changeBarsColor()
-                ViewCompat.requestApplyInsets(findViewById<View>(android.R.id.content))
+            val statusBarTextDark = when (destination.id) {
+                R.id.sendListSelectorFragment,
+                R.id.sendListFilesFragment,
+                R.id.receiveFromH5Fragment -> false
+                else -> null
             }
+            changeBarsColor(statusBarTextDark = statusBarTextDark)
         }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -62,12 +52,7 @@ class MyDroidActivity : BindingActivity<ActivityMyDroidBinding>() {
         pendingAutoEnterSend = savedInstanceState?.getBoolean(KEY_PENDING_AUTO_ENTER_SEND) == true
         captureEntryRoute(intent)
 
-        navHostFragment.childFragmentManager.registerFragmentLifecycleCallbacks(
-            fragmentLifecycleCallbacks,
-            false,
-        )
         navController.addOnDestinationChangedListener(destinationChangedListener)
-        navController.currentDestination?.let { updateKeepScreenOn(it.id) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -124,22 +109,9 @@ class MyDroidActivity : BindingActivity<ActivityMyDroidBinding>() {
             .build()
     }
 
-    private fun currentPageFragment(): Fragment? {
-        return navHostFragment.childFragmentManager.primaryNavigationFragment
-    }
-
-    override fun immersiveMode(): ImmersiveMode {
-        return currentPageFragment()
-            ?.let { it as? IFullWindow }
-            ?.immersiveMode()
-            ?: ImmersiveMode.PaddingBars
-    }
-
     override fun isAutoHideIme(): Boolean {
-        return currentPageFragment()
-            ?.let { it as? AbsFragment }
-            ?.isAutoHideIme()
-            ?: false
+        val page = navHostFragment.childFragmentManager.primaryNavigationFragment as? AbsFragment
+        return page?.isAutoHideIme() ?: false
     }
 
     private fun updateKeepScreenOn(destinationId: Int) {
@@ -163,7 +135,6 @@ class MyDroidActivity : BindingActivity<ActivityMyDroidBinding>() {
 
     override fun onDestroy() {
         navController.removeOnDestinationChangedListener(destinationChangedListener)
-        navHostFragment.childFragmentManager.unregisterFragmentLifecycleCallbacks(fragmentLifecycleCallbacks)
         super.onDestroy()
     }
 }

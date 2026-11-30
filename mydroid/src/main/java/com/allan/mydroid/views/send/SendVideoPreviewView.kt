@@ -32,6 +32,7 @@ import com.au.module_android.utils.dp
 import com.au.module_android.utils.gone
 import com.au.module_android.utils.visible
 import com.au.module_androidui.widget.AbsFullScreenPreviewView
+import com.au.module_gson.mmkv.mmkvGetBool
 import com.au.module_gson.mmkv.mmkvGetInt
 import com.au.module_gson.mmkv.mmkvSetAny
 import eightbitlab.com.blurview.BlurView
@@ -61,9 +62,8 @@ class SendVideoPreviewView @JvmOverloads constructor(
     private var progressJob: Job? = null
     private var settingsPopup: PopupMenu? = null
     private val zoomPercents = listOf(100, 110, 120, 135, 150, 175, 200)
-    private val zoomPreferenceKey = "preview_video_zoom_percent"
-    private var zoomPercent = 100
-    private val playbackSettingsBtn: View = binding.videoPlayer.findViewById(androidx.media3.ui.R.id.exo_settings)
+    private val autoPlayPreferenceKey = "preview_video_auto_play"
+    private val videoContent = binding.videoPlayer.findViewById<View>(androidx.media3.ui.R.id.exo_content_frame)
 
     init {
         val controlsBackground = binding.videoPlayer.findViewById<View>(androidx.media3.ui.R.id.exo_controls_background)
@@ -153,7 +153,7 @@ class SendVideoPreviewView @JvmOverloads constructor(
             toggleControls()
         }
         binding.videoPlayer.findViewById<View>(androidx.media3.ui.R.id.exo_time).gone()
-        playbackSettingsBtn.visibility = View.INVISIBLE
+        binding.videoPlayer.findViewById<View>(androidx.media3.ui.R.id.exo_settings).visibility = View.INVISIBLE
         binding.previewSettingsBtn.onClick { showSettings() }
         binding.videoPlayer.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { visibility ->
             if (player != null) {
@@ -225,11 +225,8 @@ class SendVideoPreviewView @JvmOverloads constructor(
         binding.playbackControlsHost.translationX = 0f
         binding.playbackControlsHost.translationY = 0f
         binding.videoPlayer.controllerShowTimeoutMs = 2000
-        zoomPercent = mmkvGetInt(zoomPreferenceKey, 100).let { if (it in zoomPercents) it else 100 }
-        binding.videoPlayer.findViewById<View>(androidx.media3.ui.R.id.exo_content_frame).apply {
-            scaleX = zoomPercent / 100f
-            scaleY = zoomPercent / 100f
-        }
+        videoContent.scaleX = 1f
+        videoContent.scaleY = 1f
         val videoPlayer = ExoPlayer.Builder(binding.root.context).build()
         player = videoPlayer
         binding.videoPlayer.player = videoPlayer
@@ -252,8 +249,8 @@ class SendVideoPreviewView @JvmOverloads constructor(
         })
         binding.videoPlayer.setCustomErrorMessage(null)
         videoPlayer.setMediaItem(MediaItem.fromUri(bean.uri))
+        videoPlayer.playWhenReady = mmkvGetBool(autoPlayPreferenceKey, true)
         videoPlayer.prepare()
-        videoPlayer.play()
         binding.videoPlayer.showController()
         binding.closePreviewBtn.requestFocus()
         binding.frameControlsHost.doOnLayout { restoreControlsPositions() }
@@ -302,37 +299,44 @@ class SendVideoPreviewView @JvmOverloads constructor(
     }
 
     private fun showSettings() {
-        if (player == null) return
+        val currentPlayer = player ?: return
         settingsPopup?.dismiss()
         binding.videoPlayer.controllerShowTimeoutMs = 0
-        var openingPlaybackSettings = false
         val popup = PopupMenu(binding.root.context, binding.previewSettingsBtn)
-        popup.menu.add(R.string.preview_playback_settings).setOnMenuItemClickListener {
-            openingPlaybackSettings = true
-            binding.videoPlayer.controllerShowTimeoutMs = 2000
-            playbackSettingsBtn.performClick()
-            true
+        val speedId = androidx.media3.ui.R.id.exo_playback_speed
+        val audioId = androidx.media3.ui.R.id.exo_audio_track
+        popup.menu.add(0, speedId, 0, R.string.preview_playback_speed)
+        popup.menu.add(0, audioId, 0, R.string.preview_audio_track).isEnabled =
+            currentPlayer.currentTracks.isTypeSupported(C.TRACK_TYPE_AUDIO)
+        popup.setOnMenuItemClickListener { item ->
+            if (item.itemId != speedId && item.itemId != audioId) return@setOnMenuItemClickListener false
+            popup.dismiss()
+            binding.root.findViewById<View>(item.itemId).performClick()
         }
         val zoomMenu = popup.menu.addSubMenu(R.string.preview_center_zoom)
         zoomPercents.forEach { percent ->
             zoomMenu.add(0, percent, 0, "$percent%").apply {
                 isCheckable = true
-                isChecked = percent == zoomPercent
+                isChecked = percent == (videoContent.scaleX * 100).roundToInt()
                 setOnMenuItemClickListener {
-                    zoomPercent = percent
-                    mmkvSetAny(zoomPreferenceKey, percent)
-                    binding.videoPlayer.findViewById<View>(androidx.media3.ui.R.id.exo_content_frame).apply {
-                        scaleX = percent / 100f
-                        scaleY = percent / 100f
-                    }
+                    videoContent.scaleX = percent / 100f
+                    videoContent.scaleY = percent / 100f
                     true
                 }
             }
         }
         zoomMenu.setGroupCheckable(0, true, true)
+        popup.menu.add(R.string.preview_auto_play).apply {
+            isCheckable = true
+            isChecked = mmkvGetBool(autoPlayPreferenceKey, true)
+            setOnMenuItemClickListener {
+                mmkvSetAny(autoPlayPreferenceKey, !it.isChecked)
+                true
+            }
+        }
         popup.setOnDismissListener {
             settingsPopup = null
-            if (!openingPlaybackSettings) binding.videoPlayer.controllerShowTimeoutMs = 2000
+            binding.videoPlayer.controllerShowTimeoutMs = 2000
         }
         settingsPopup = popup
         popup.show()

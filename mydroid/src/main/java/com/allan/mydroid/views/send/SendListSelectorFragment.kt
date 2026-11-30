@@ -20,7 +20,6 @@ import com.au.module_android.Globals
 import com.au.module_android.click.onClick
 import com.au.module_android.log.logd
 import com.au.module_android.utils.asOrNull
-import com.au.module_android.utils.changeBarsColor
 import com.au.module_android.utilsmedia.ExtensionMimeUtil
 import com.au.module_androidui.dialogs.ConfirmBottomSingleDialog
 import com.au.module_androidui.toast.MyToastUtil
@@ -241,7 +240,6 @@ class SendListSelectorFragment : BindingFragment<FragmentSendListSelectorBinding
                 binding.toolbar.layoutParams = toolbarLP
             }
             binding.pageHost.updatePadding(bottom = navBarHeight)
-            requireActivity().changeBarsColor(statusBarTextDark = false)
         }
     }
 

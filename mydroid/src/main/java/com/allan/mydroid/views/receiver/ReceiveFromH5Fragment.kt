@@ -21,7 +21,6 @@ import com.allan.mydroid.views.SlidingOverlayTransition
 import com.au.module_android.Globals
 import com.au.module_android.log.logdNoFile
 import com.au.module_android.simpleflow.StatusState
-import com.au.module_android.utils.changeBarsColor
 import com.au.module_android.utils.launchRepeatOnStarted
 import com.au.module_android.utilsmedia.getExternalFreeSpace
 import com.au.module_androidui.ui.ToolbarMenuManager
@@ -44,9 +43,7 @@ class ReceiveFromH5Fragment : AbsLiveFragment<FragmentReceiveFromH5Binding>() {
     }
 
     override fun immersiveMode(): ImmersiveMode {
-        return ImmersiveMode.FullImmersive { _, _ ->
-            requireActivity().changeBarsColor(statusBarTextDark = false)
-        }
+        return ImmersiveMode.FullImmersive()
     }
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {

@@ -25,7 +25,6 @@ import com.au.module_android.utils.launchOnThread
 import com.au.module_android.utils.launchRepeatOnStarted
 import com.au.module_android.log.logd
 import com.au.module_android.log.logdNoFile
-import com.au.module_android.utils.changeBarsColor
 import com.au.module_android.utils.unsafeLazy
 import com.au.module_android.utils.visible
 import com.au.module_android.utilsmedia.ExtensionMimeUtil
@@ -66,7 +65,6 @@ class SendListFilesFragment : AbsLiveFragment<FragmentSendFilesBinding>() {
                 binding.toolbar.layoutParams = toolbarLP
             }
             binding.pageHost.updatePadding(bottom = navBarHeight)
-            requireActivity().changeBarsColor(statusBarTextDark = false)
         }
     }
 
