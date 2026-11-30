@@ -33,7 +33,7 @@
     <string name="title">标题</string>
     <string name="introduction">引言</string>
     <string name="chapter_title">章节标题</string>
-    <string name="body">图文</string>
+    <string name="body">内容</string>
     <string name="advanced">高级</string>
     <string name="code_block">代码块</string>
     <string name="error_save_code_language_usage">语言使用记录保存失败，请重新选择</string>
@@ -84,14 +84,14 @@
     <string name="show_node_settings">显示节点设置</string>
     <string name="add_introduction">添加引言</string>
     <string name="introduction_content">引言内容</string>
-    <string name="body_content">图文内容</string>
+    <string name="body_content">内容</string>
     <string name="image_position_total">图片 %1$d，共 %2$d 张</string>
     <string name="move_image_left">图片前移一位</string>
     <string name="move_image_right">图片后移一位</string>
     <string name="new_document">新建文档</string>
     <string name="create_introduction">创建引言</string>
     <string name="create_chapter">创建章节标题</string>
-    <string name="create_body">创建图文</string>
+    <string name="create_body">创建内容</string>
     <string name="add_image">添加图片</string>
     <string name="replace_image">替换</string>
     <string name="remove_image">移除</string>

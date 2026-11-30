@@ -35,7 +35,7 @@
     <string name="title">標題</string>
     <string name="introduction">引言</string>
     <string name="chapter_title">章節標題</string>
-    <string name="body">圖文</string>
+    <string name="body">內容</string>
     <string name="code_block">程式碼區塊</string>
     <string name="create_code_block">建立程式碼區塊</string>
     <string name="code_description">描述（選填）</string>
@@ -84,14 +84,14 @@
     <string name="show_node_settings">顯示節點設置</string>
     <string name="add_introduction">添加引言</string>
     <string name="introduction_content">引言內容</string>
-    <string name="body_content">圖文內容</string>
+    <string name="body_content">內容</string>
     <string name="image_position_total">圖片 %1$d，共 %2$d 張</string>
     <string name="move_image_left">圖片前移一位</string>
     <string name="move_image_right">圖片後移一位</string>
     <string name="new_document">新建文檔</string>
     <string name="create_introduction">創建引言</string>
     <string name="create_chapter">創建章節標題</string>
-    <string name="create_body">創建圖文</string>
+    <string name="create_body">創建內容</string>
     <string name="add_image">添加圖片</string>
     <string name="replace_image">替換</string>
     <string name="remove_image">移除</string>

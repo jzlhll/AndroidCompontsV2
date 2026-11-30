@@ -84,14 +84,14 @@
     <string name="show_node_settings">Show node settings</string>
     <string name="add_introduction">Add introduction</string>
     <string name="introduction_content">Introduction text</string>
-    <string name="body_content">Content text</string>
+    <string name="body_content">Content</string>
     <string name="image_position_total">Image %1$d of %2$d</string>
     <string name="move_image_left">Move image earlier</string>
     <string name="move_image_right">Move image later</string>
     <string name="new_document">New document</string>
     <string name="create_introduction">New introduction</string>
     <string name="create_chapter">New chapter title</string>
-    <string name="create_body">New content node</string>
+    <string name="create_body">New content</string>
     <string name="add_image">Add image</string>
     <string name="replace_image">Replace</string>
     <string name="remove_image">Remove</string>
