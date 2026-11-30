@@ -21,8 +21,15 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import androidx.annotation.Keep
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import com.au.module_android.utilsmedia.formatBytes
 import kotlinx.coroutines.sync.Mutex
@@ -80,18 +87,14 @@ class GlobalShareInRepoObj(
 
     private val importDir get() = File(Globals.app.filesDir, "share-imports")
 
-    private var mSendUriMap: HashMap<String, ShareInBean>? = null
-    private val sendUriMap: HashMap<String, ShareInBean>
-        get() {
-            val m = mSendUriMap
-            if (m == null) {
-                val map = initCacheSendUriMap()
-                mSendUriMap = map
-                return map
-            } else {
-                return m
-            }
-        }
+    private val sendUriMapFlow = MutableStateFlow<HashMap<String, ShareInBean>?>(null)
+
+    fun importedFilesFlow(from: String): Flow<List<ShareInBean>> = flow {
+        mutex.withLock { loadSendUriMap() }
+        emitAll(sendUriMapFlow.filterNotNull().map { records ->
+            groupImportBatches(records.values.filter { it.from == from }).flatten()
+        })
+    }.flowOn(Dispatchers.IO)
 
     private fun initCacheSendUriMap(): HashMap<String, ShareInBean> {
         var time = System.currentTimeMillis()
@@ -130,11 +133,11 @@ class GlobalShareInRepoObj(
         val json = map.toGsonString()
         // 等待持久化完成后再发布，防止多个异步写入乱序覆盖。
         Globals.app.globalDataStore.edit { it[stringPreferencesKey("mydroid_sendUriMap")] = json }
-        mSendUriMap = map
+        sendUriMapFlow.value = map
     }
 
     private suspend fun loadSendUriMap(): HashMap<String, ShareInBean> {
-        val map = sendUriMap
+        val map = sendUriMapFlow.value ?: initCacheSendUriMap().also { sendUriMapFlow.value = it }
         val legacy = map.entries.filter { it.value.importBatchId.isNullOrBlank() }.sortedBy { it.key }
         if (legacy.isEmpty()) return map
         val next = HashMap(map)
@@ -147,16 +150,23 @@ class GlobalShareInRepoObj(
         return next
     }
 
-    suspend fun deleteUris(uuids: List<String>) = withIOThread {
+    suspend fun deleteUris(uuids: List<String>, expectedBatchId: String? = null) = withIOThread {
         mutex.withLock {
             val next = HashMap(loadSendUriMap())
-            val removed = uuids.mapNotNull { next.remove(it) }
-            updateSendUriMap(next)
-            shareInAndReceiveBeans = shareInAndReceiveBeans?.filterNot { it.uriUuid in uuids }
-            removed.forEach { bean ->
-                if (bean.uri.scheme == "file") {
-                    val file = File(bean.uri.path.orEmpty())
-                    if (file.parentFile == importDir) file.delete()
+            val removed = uuids.mapNotNull { id ->
+                val record = next[id] ?: return@mapNotNull null
+                if (expectedBatchId == null || record.importBatchId == expectedBatchId) next.remove(id) else null
+            }
+            if (removed.isEmpty()) return@withLock
+            val removedIds = removed.map { it.uriUuid }.toSet()
+            withContext(NonCancellable) {
+                updateSendUriMap(next)
+                shareInAndReceiveBeans = shareInAndReceiveBeans?.filterNot { it.uriUuid in removedIds }
+                removed.forEach { bean ->
+                    if (bean.from == FROM_SHARE_IN && bean.uri.scheme == "file") {
+                        val file = File(bean.uri.path.orEmpty())
+                        if (file.parentFile == importDir) file.delete()
+                    }
                 }
             }
         }

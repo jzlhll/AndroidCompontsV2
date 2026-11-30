@@ -12,6 +12,14 @@
     <string name="tips">提示</string>
     <string name="export_history">匯出歷史</string>
     <string name="export_history_empty">暫無匯出記錄。</string>
+    <string name="file_manager">檔案管理</string>
+    <string name="files_received">已接收</string>
+    <string name="file_references">檔案參照</string>
+    <string name="file_references_hint">傳送時會從原位置讀取檔案。移除參照不會刪除原始檔案。</string>
+    <string name="shared_imports_hint">這裡顯示從其他應用程式分享的檔案。刪除匯入紀錄時會一併清除已儲存的副本，原始檔案不受影響。</string>
+    <string name="file_references_empty">暫無檔案參照</string>
+    <string name="shared_imports_empty">暫無分享匯入的檔案</string>
+    <string name="remove_file_reference">移除參照</string>
     <string name="my_transfer_list">我的接收清單</string>
     <string name="no_received_files">暫無接收到的檔案</string>
     <string name="send_list">發送列表</string>
@@ -64,7 +72,7 @@
     <string name="global_permission_prompt">此功能需要全域設定權限，即將跳轉開啟該功能。</string>
     <string name="disclaimer_title">免責聲明</string>
     <string name="how_to_select_files">如何選擇檔案</string>
-    <string name="disclaimer_content">從系統相簿、檔案管理員匯入的檔案，僅解析檔名和大小，不會複製。</string>
+    <string name="disclaimer_content">在應用程式內選取檔案會新增參照，從其他應用程式分享檔案到這裡會儲存一份副本。</string>
     <string name="action_confirm">知道了</string>
     <string name="action_auto_next">自動下一步</string>
     <string name="exit_with_wifi_reminder">點擊退出，請連接WI-FI或開啟熱點，然後重新進入。</string>

@@ -55,6 +55,7 @@ data class MyDroidAllUiState(
 @Composable
 fun MyDroidAllScreen(
     uiState: MyDroidAllUiState,
+    onFileManager: () -> Unit,
     onReceiveFile: () -> Unit,
     onSendFile: () -> Unit,
     onTextChat: () -> Unit,
@@ -83,7 +84,7 @@ fun MyDroidAllScreen(
             .background(ComposeColors.BackgroundBg)
             .navigationBarsPadding(),
     ) {
-        MyDroidAllHeader()
+        MyDroidAllHeader(onFileManager)
         IpText(ip = uiState.ip, initialized = uiState.initialized)
         Spacer(modifier = Modifier.height(18.dp))
         ComposeLineTabLayout(
@@ -136,22 +137,33 @@ private fun IpText(ip: String?, initialized: Boolean) {
     )
 }
 
-/** 首页顶部标题栏：仅显示 app_name，无返回按钮。 */
 @Composable
-private fun MyDroidAllHeader() {
-    Box(
+private fun MyDroidAllHeader(onFileManager: () -> Unit) {
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
             .padding(top = ComposeDimens.ToolbarMarginTop)
-            .height(ComposeDimens.ToolbarHeight),
-        contentAlignment = Alignment.Center,
+            .heightIn(min = 48.dp)
+            .padding(horizontal = ComposeDimens.PaddingEdge),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        Spacer(Modifier.weight(1f))
         Text(
             text = stringResource(R.string.app_name),
+            modifier = Modifier.weight(1.5f),
             style = ComposeTypography.Font20M,
             textAlign = TextAlign.Center,
         )
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            TextButton(onClick = onFileManager) {
+                Text(
+                    text = stringResource(R.string.file_manager),
+                    style = ComposeTypography.Font14sp,
+                    color = ComposeColors.BlueLink,
+                )
+            }
+        }
     }
 }
 
@@ -416,6 +428,6 @@ private fun ipDisplayTextAndColor(localIp: String?, hostIp: String): Pair<String
 @Composable
 private fun MyDroidAllPreview() {
     com.au.module_androiduiex.preview.AppPreview {
-        MyDroidAllScreen(MyDroidAllUiState(null, true), {}, {}, {}, {}, emptyList(), false, null, {}, {})
+        MyDroidAllScreen(MyDroidAllUiState(null, true), {}, {}, {}, {}, {}, emptyList(), false, null, {}, {})
     }
 }

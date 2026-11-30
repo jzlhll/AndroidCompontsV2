@@ -15,6 +15,14 @@
     <string name="tips">Tips</string>
     <string name="export_history">Export History</string>
     <string name="export_history_empty">No export history yet.</string>
+    <string name="file_manager">File manager</string>
+    <string name="files_received">Received</string>
+    <string name="file_references">File references</string>
+    <string name="file_references_hint">Files are read from their original location when sent. Removing a reference leaves the original file in place.</string>
+    <string name="shared_imports_hint">Files shared from other apps appear here. Deleting an import removes its saved copy and leaves the original file in place.</string>
+    <string name="file_references_empty">No file references yet</string>
+    <string name="shared_imports_empty">No shared imports yet</string>
+    <string name="remove_file_reference">Remove reference</string>
     <string name="my_transfer_list">My receive list</string>
     <string name="no_received_files">No files received</string>
     <string name="send_list">Send List</string>
@@ -70,7 +78,7 @@
     <string name="global_permission_prompt">This feature requires system settings permission. Redirecting to enable it.</string>
     <string name="disclaimer_title">Disclaimer</string>
     <string name="how_to_select_files">How to select files</string>
-    <string name="disclaimer_content">Files from system gallery/file manager are only parsed for name/size without copying.</string>
+    <string name="disclaimer_content">Selecting a file in the app adds a reference. Sharing a file from another app saves a copy.</string>
     <string name="action_confirm">Got it</string>
     <string name="action_auto_next">Auto Next</string>
     <string name="exit_with_wifi_reminder">Click to exit. Please connect to WI-FI or enable hotspot, then enter again.</string>

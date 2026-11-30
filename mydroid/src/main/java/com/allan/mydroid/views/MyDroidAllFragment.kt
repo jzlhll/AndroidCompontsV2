@@ -85,6 +85,12 @@ class MyDroidAllFragment : ComposeViewFragment() {
     override fun ScreenContent() {
         MyDroidAllScreen(
             uiState = MyDroidAllUiState(ipState.value, networkInitializedState.value),
+            onFileManager = {
+                val nav = findNavController()
+                if (nav.currentDestination?.id == R.id.myDroidAllFragment) {
+                    nav.navigate(R.id.actionMyDroidAllToFileManager)
+                }
+            },
             onReceiveFile = {
                 runCheckIp {
                     findNavController().navigate(R.id.actionMyDroidAllToReceive)

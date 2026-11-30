@@ -14,6 +14,14 @@
     <string name="tips">提示</string>
     <string name="export_history">导出历史</string>
     <string name="export_history_empty">暂无导出记录。</string>
+    <string name="file_manager">文件管理</string>
+    <string name="files_received">已接收</string>
+    <string name="file_references">文件引用</string>
+    <string name="file_references_hint">发送时从原位置读取文件。移除引用不会删除原文件。</string>
+    <string name="shared_imports_hint">这里显示从其他应用分享过来的文件。删除导入记录会一并清理已保存的副本，原文件不受影响。</string>
+    <string name="file_references_empty">暂无文件引用</string>
+    <string name="shared_imports_empty">暂无分享导入的文件</string>
+    <string name="remove_file_reference">移除引用</string>
     <string name="my_transfer_list">"我的接收列表"</string>
     <string name="no_received_files">暂无接收到的文件</string>
     <string name="send_list">发送列表</string>
@@ -66,7 +74,7 @@
     <string name="global_permission_prompt">该功能需要全局设置权限，即将跳转，打开该功能。</string>
     <string name="disclaimer_title">免责申明</string>
     <string name="how_to_select_files">如何选择文件</string>
-    <string name="disclaimer_content">从系统相册，文件管理器分享过来的文件，仅仅做文件名和大小解析，不会复制。</string>
+    <string name="disclaimer_content">在应用内选择文件会添加引用，从其他应用分享文件到这里会保存一份副本。</string>
     <string name="action_confirm">知道了</string>
     <string name="action_auto_next">自动下一步</string>
     <string name="exit_with_wifi_reminder">点击退出，请连接WI-FI或者开启热点，然后重新进入。</string>
