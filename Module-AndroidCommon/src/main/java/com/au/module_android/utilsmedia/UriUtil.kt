@@ -2,6 +2,7 @@ package com.au.module_android.utilsmedia
 
 import android.Manifest
 import android.content.ContentResolver
+import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.AssetFileDescriptor
@@ -9,18 +10,29 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.text.TextUtils
+import androidx.annotation.Keep
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import com.au.module_android.Globals
 import com.au.module_android.log.LogTag.TAG
+import com.au.module_android.log.logd
 import com.au.module_android.log.logdNoFile
 import com.au.module_android.utilsfile.FileIOUtils
+import java.io.DataInputStream
+import java.io.EOFException
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 
 /**
@@ -54,6 +66,151 @@ fun Uri.myParse(context: Context = Globals.app) = UriParseHelper().parse(context
 fun Uri.myParse(cr: ContentResolver) = UriParseHelper().parse(cr, this)
 suspend fun Uri.myParseSuspend(context: Context = Globals.app) = UriParseHelper().parseSuspend(context.contentResolver, this)
 suspend fun Uri.myParseSuspend(cr: ContentResolver) = UriParseHelper().parseSuspend(cr, this)
+
+/** 分享图片的准备结果，原始 URI 用于标识条目，预览和后续读取优先使用已复制的文件。 */
+@Keep
+data class PreparedSharedImage(
+    val sourceUri: String,
+    val mediaUri: String? = null,
+    val sourceFilePath: String? = null,
+) {
+    val previewUri: Uri?
+        get() = sourceFilePath?.let { File(it).toUri() } ?: mediaUri?.toUri()
+
+    val isReady: Boolean
+        get() = sourceFilePath != null || mediaUri != null
+}
+
+/**
+ * 在临时分享授权有效时调用。相册条目可持续读取时复用其 Uri，其余图片按原始字节复制。
+ * [directory] 由调用方管理，同一批次的每张图片使用不同的 [index]。
+ * [hasImageLibraryAccess] 表示调用方已持有完整或有限的图片库权限。
+ * 不支持的 Uri 或非图片返回 null，文件准备失败和协程取消向调用方传播。
+ */
+suspend fun Uri.prepareSharedImage(
+    directory: File,
+    index: Int,
+    hasImageLibraryAccess: Boolean,
+): PreparedSharedImage? = withContext(Dispatchers.IO) {
+    val uri = this@prepareSharedImage
+    currentCoroutineContext().ensureActive()
+    if (!isContentScheme(uri) && !isFileScheme(uri)) {
+        return@withContext null
+    }
+    val parsed = uri.myParse()
+    if (!parsed.isUriImage()) {
+        "".logdNoFile { "skip non-image shared URI: provider=${uri.authority}, mimeType=${parsed.mimeType}" }
+        return@withContext null
+    }
+    val sourceUri = uri.toString()
+    if (hasImageLibraryAccess) {
+        resolveSharedMediaUri(uri)?.let {
+            return@withContext PreparedSharedImage(sourceUri, mediaUri = it.toString())
+        }
+    }
+    val fileName = parsed.name.substringAfterLast('/').substringAfterLast('\\')
+    val extension = parsed.extension
+    require(extension.isNotEmpty() && extension.all { it.isLetterOrDigit() }) {
+        "Shared image extension is unavailable"
+    }
+    check(directory.mkdirs() || directory.isDirectory) { "Cannot create shared image cache" }
+    val name = fileName.substringBeforeLast('.', fileName).ifBlank { "shared_photo" }
+    val output = File(directory, "${index}_$name.$extension")
+    val temporary = File(directory, "${output.name}.part")
+    try {
+        // 完整复制源文件字节，不解码、重编码或重写 EXIF、XMP 等元数据。
+        val bytes = Globals.app.contentResolver.openInputStream(uri)?.use { input ->
+            temporary.outputStream().use { target -> input.copyTo(target) }
+        } ?: throw IOException("Shared image stream is unavailable")
+        currentCoroutineContext().ensureActive()
+        check(bytes > 0 && temporary.renameTo(output)) { "Cannot publish shared image cache" }
+        val mediaUri = if (hasImageLibraryAccess && isContentScheme(uri)) {
+            val mediaPrefix = "${ContentResolver.SCHEME_CONTENT}://${MediaStore.AUTHORITY}/"
+            val embeddedUri = uri.pathSegments.singleOrNull { it.startsWith(mediaPrefix) }?.toUri()
+            embeddedUri?.let { resolveSharedMediaUri(it, sharedFile = output) }
+        } else {
+            null
+        }
+        "".logd {
+            "shared image cached: provider=${uri.authority}, sizeBytes=$bytes, file=${output.name}, " +
+                "matchedMediaStore=${mediaUri != null}"
+        }
+        PreparedSharedImage(sourceUri = sourceUri, mediaUri = mediaUri?.toString(), sourceFilePath = output.absolutePath)
+    } finally {
+        temporary.delete()
+    }
+}
+
+private suspend fun resolveSharedMediaUri(uri: Uri, sharedFile: File? = null): Uri? {
+    if (uri.scheme != ContentResolver.SCHEME_CONTENT) return null
+    val app = Globals.app
+    val images = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+    val resolver = app.contentResolver
+    return try {
+        val mediaUri = when (uri.authority) {
+            MediaStore.AUTHORITY -> uri
+            "com.android.externalstorage.documents", "com.android.providers.media.documents" -> {
+                if (!DocumentsContract.isDocumentUri(app, uri)) return null
+                MediaStore.getMediaUri(app, uri) ?: return null
+            }
+            else -> return null
+        }
+        val parts = mediaUri.pathSegments
+        val isImageUri = parts.size == 4 && parts[1] == "images" && parts[2] == "media"
+        val isFileUri = parts.size == 3 && parts[1] == "file"
+        if (!isImageUri && !isFileUri) return null
+        val id = parts.last().toLongOrNull() ?: return null
+        val volume = parts.first()
+        val selection = if (volume == MediaStore.VOLUME_EXTERNAL) {
+            "${MediaStore.MediaColumns._ID} = ?"
+        } else {
+            "${MediaStore.MediaColumns._ID} = ? AND ${MediaStore.MediaColumns.VOLUME_NAME} = ?"
+        }
+        val args = if (volume == MediaStore.VOLUME_EXTERNAL) arrayOf(id.toString()) else arrayOf(id.toString(), volume)
+        // 查询相册集合，确认即使单个分享 Uri 的临时授权结束，应用仍可读取该条目。
+        val visible = resolver.query(images, arrayOf(MediaStore.MediaColumns._ID), selection, args, null)
+            ?.use { it.moveToFirst() } == true
+        if (!visible) return null
+        val canonical = ContentUris.withAppendedId(images, id)
+        val readableUri = canonical.resolveUploadUri()
+        if (sharedFile == null) {
+            resolver.openFileDescriptor(readableUri, "r")?.use { canonical }
+        } else {
+            // 内嵌 URI 只提供候选条目，分享内容可能是编辑版本。
+            resolver.openInputStream(readableUri)?.use { input ->
+                canonical.takeIf { sharedFile.hasSameContent(input) }
+            }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        "".logdNoFile { "Shared image MediaStore lookup unavailable: ${e.javaClass.simpleName}" }
+        null
+    }
+}
+
+private suspend fun File.hasSameContent(mediaInput: InputStream): Boolean {
+    val context = currentCoroutineContext()
+    val sharedBytes = ByteArray(DEFAULT_BUFFER_SIZE)
+    val mediaBytes = ByteArray(DEFAULT_BUFFER_SIZE)
+    val media = DataInputStream(mediaInput)
+    return inputStream().use { shared ->
+        var count = shared.read(sharedBytes)
+        while (count != -1) {
+            context.ensureActive()
+            try {
+                media.readFully(mediaBytes, 0, count)
+            } catch (_: EOFException) {
+                return@use false
+            }
+            for (index in 0 until count) {
+                if (sharedBytes[index] != mediaBytes[index]) return@use false
+            }
+            count = shared.read(sharedBytes)
+        }
+        media.read() == -1
+    }
+}
 
 fun isUrlHasImage(url: String): Boolean {
     val lowUrl = url.lowercase()

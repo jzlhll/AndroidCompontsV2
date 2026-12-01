@@ -39,7 +39,10 @@ class MediaQueryManager(
     private val supportedImageExtensions = config.supportedImageExtensions.map { it.lowercase() }.distinct()
 
     // ==================== 1. 查询所有相册列表 ====================
-    suspend fun queryAllAlbums(ignoreScreenshots: Boolean = false): List<Album> = withContext(Dispatchers.IO) {
+    suspend fun queryAllAlbums(
+        ignoreScreenshots: Boolean = false,
+        requireCursor: Boolean = false,
+    ): List<Album> = withContext(Dispatchers.IO) {
         val albumMap = mutableMapOf<Long, Album>()
 
         val projection = arrayOf(
@@ -62,13 +65,15 @@ class MediaQueryManager(
         // 按时间逆序，这样 map 中记录的第一个就是该相册最新的图，适合做封面
         val sortOrder = "${FileColumns.DATE_MODIFIED} DESC"
 
-        contentResolver.query(
+        val cursor = contentResolver.query(
             MediaStore.Files.getContentUri("external"),
             projection,
             selectionBuilder.toString(),
             selectionArgs.toTypedArray(),
             sortOrder
-        )?.use { c ->
+        )
+        if (requireCursor && cursor == null) throw IllegalStateException("MediaStore album query returned no cursor")
+        cursor?.use { c ->
             val idIdx = c.getColumnIndexOrThrow(FileColumns._ID)
             val typeIdx = c.getColumnIndexOrThrow(FileColumns.MEDIA_TYPE)
             val bucketIdIdx = c.getColumnIndexOrThrow(FileColumns.BUCKET_ID)
@@ -157,7 +162,8 @@ class MediaQueryManager(
     suspend fun queryAllImages(
         album: Album? = null,
         limit: Int? = null,
-        ignoreScreenshots: Boolean = false
+        ignoreScreenshots: Boolean = false,
+        requireCursor: Boolean = false,
     ): List<MediaFile> = withContext(Dispatchers.IO) {
         val contentUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         val projection = arrayOf(
@@ -188,6 +194,7 @@ class MediaQueryManager(
             sortColumn = MediaStore.Images.Media.DATE_MODIFIED,
             limit = limit
         )
+        if (requireCursor && cursor == null) throw IllegalStateException("MediaStore image query returned no cursor")
         // 解析Cursor为MediaFile
         val mediaList = mutableListOf<MediaFile>()
         cursor?.use {

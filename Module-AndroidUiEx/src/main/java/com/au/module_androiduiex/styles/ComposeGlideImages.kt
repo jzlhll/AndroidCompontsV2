@@ -67,6 +67,7 @@ fun GlideRoundedImage(
     onResourceFailed: (() -> Unit)? = null,
     onResourceCleared: ((Drawable?) -> Unit)? = null,
     canDisplayResource: ((Drawable) -> Boolean)? = null,
+    clearFailedRequest: Boolean = false,
     requestBuilderTransform: ((RequestBuilder<Drawable>) -> RequestBuilder<Drawable>)? = null,
 ) {
     val context = LocalContext.current
@@ -109,6 +110,7 @@ fun GlideRoundedImage(
         heightPx,
         diskCacheStrategy,
         contentScale,
+        clearFailedRequest,
         requestManager,
     ) {
         if (model == null) {
@@ -142,6 +144,18 @@ fun GlideRoundedImage(
 
                 override fun onLoadFailed(errorDrawable: Drawable?) {
                     if (state.activeTarget !== this) return
+                    if (clearFailedRequest && state.displayedResource?.target !== this) {
+                        // 等 Glide 完成失败回调再清理，避免连接恢复时重启此请求。
+                        val failedTarget = this
+                        scope.launch(Dispatchers.Main) {
+                            if (state.activeTarget === failedTarget &&
+                                state.displayedResource?.target !== failedTarget &&
+                                failedTarget.request?.isRunning != true
+                            ) {
+                                requestManager.clear(failedTarget)
+                            }
+                        }
+                    }
                     if (state.displayedResource == null) {
                         state.failed = true
                     }

@@ -25,7 +25,7 @@ class ImageBackgroundBlurTransformation(
     private val arrayPool: ArrayPool,
 ) : BitmapTransformation() {
 
-    override fun transform(
+    public override fun transform(
         pool: BitmapPool,
         toTransform: Bitmap,
         outWidth: Int,
@@ -56,18 +56,22 @@ class ImageBackgroundBlurTransformation(
             Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG),
         )
 
-        val sampledRadius = blurRadiusPx / IMAGE_BACKGROUND_BLUR_DOWNSAMPLE
-        val shortestSide = if (targetWidth < targetHeight) targetWidth else targetHeight
+        blurSample(result)
+        return result
+    }
+
+    /** 对已按背景规格降采样且完成构图的位图使用同一模糊核。 */
+    fun blurSample(bitmap: Bitmap) {
+        val shortestSide = if (bitmap.width < bitmap.height) bitmap.width else bitmap.height
         val maximumRadius = shortestSide - 1
-        val resolvedRadius = when {
+        if (maximumRadius < 1) return
+        val sampledRadius = blurRadiusPx / IMAGE_BACKGROUND_BLUR_DOWNSAMPLE
+        val radius = when {
             sampledRadius < 1 -> 1
             sampledRadius > maximumRadius -> maximumRadius
             else -> sampledRadius
         }
-        if (resolvedRadius > 0) {
-            result.applyBoxBlur(resolvedRadius, arrayPool)
-        }
-        return result
+        bitmap.applyBoxBlur(radius, arrayPool)
     }
 
     override fun equals(other: Any?): Boolean {
