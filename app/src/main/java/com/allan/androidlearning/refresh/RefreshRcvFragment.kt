@@ -10,7 +10,6 @@ import com.au.module_android.log.logdNoFile
 import com.au.module_android.utils.launchOnThread
 import com.au.module_android.utils.withMainThread
 import com.au.module_androidui.ui.bindings.BindingFragment
-import com.au.module_androidui.ui.views.YourToolbarInfo
 import com.au.module_nested.recyclerview.DiffCallback
 import com.au.module_nested.recyclerview.IViewTypeBean
 import com.au.module_nested.recyclerview.SmartRLBindRcvAdapter
@@ -44,6 +43,8 @@ class RefreshRcvFragment : BindingFragment<FragmentRefresh1Binding>() {
     private var mCount = 0
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {
+        binding.pageToolbar.title = "Refresh1"
+        binding.pageToolbar.setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
         //配置RecyclerView
         binding.recyclerView.apply {
             layoutManager = LinearLayoutManager(requireContext())
@@ -104,9 +105,6 @@ class RefreshRcvFragment : BindingFragment<FragmentRefresh1Binding>() {
         }
     }
 
-    override fun toolbarInfo(): YourToolbarInfo {
-        return YourToolbarInfo.Defaults("Refresh1")
-    }
 }
 
 class Bean(val str: String) : IViewTypeBean

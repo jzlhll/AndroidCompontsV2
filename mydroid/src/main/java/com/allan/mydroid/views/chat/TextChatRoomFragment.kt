@@ -37,11 +37,9 @@ import com.au.module_android.utils.imeVisible
 import com.au.module_android.utils.launchRepeatOnStarted
 import com.au.module_android.utils.showImeNew
 import com.au.module_android.utils.visible
-import com.au.module_androidui.ui.ToolbarMenuManager
 import com.au.module_androidui.ui.base.ImmersiveMode
 import com.au.module_androidui.toast.MyToastUtil
 import com.au.module_androidui.R as AndroidUiR
-import com.au.module_androidui.ui.views.YourToolbarInfo
 import eightbitlab.com.blurview.BlurView3Util
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
@@ -123,9 +121,11 @@ class TextChatRoomFragment : AbsLiveFragment<FragmentTextChatRoomBinding>() {
             },
         )
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, settingsBackCallback)
-        ToolbarMenuManager(viewLifecycleOwner, binding.toolbar, R.menu.menu_text_chat_room) { item ->
+        binding.toolbar.inflateMenu(R.menu.menu_text_chat_room)
+        binding.toolbar.setOnMenuItemClickListener { item ->
             if (item.itemId == R.id.textChatSettings) openSettings()
-        }.showMenu()
+            true
+        }
 
         if (savedInstanceState != null) {
             settingsExpanded = savedInstanceState.getBoolean(KEY_SETTINGS_EXPANDED)
@@ -429,7 +429,4 @@ class TextChatRoomFragment : AbsLiveFragment<FragmentTextChatRoomBinding>() {
         super.onDestroyView()
     }
 
-    override fun toolbarInfo(): YourToolbarInfo? {
-        return null
-    }
 }

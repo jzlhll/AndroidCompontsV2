@@ -1,24 +1,22 @@
 package com.au.module_imagecompressed
 
+import androidx.activity.addCallback
+import com.au.module_androidui.ui.completeFlow
+import com.au.module_androidui.ui.startFlow
+import androidx.fragment.app.Fragment
 import android.app.Activity
-import android.content.Context
-import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
-import androidx.activity.result.ActivityResult
-import androidx.activity.result.ActivityResultCallback
 import androidx.core.net.toUri
 import androidx.core.view.updatePadding
 import com.au.module_android.Globals
 import com.au.module_android.click.onClick
 import com.au.module_android.log.logdNoFile
-import com.au.module_androidui.ui.FragmentShellActivity
 import com.au.module_androidui.ui.base.ImmersiveMode
 import com.au.module_androidui.ui.bindings.BindingFragment
 import com.au.module_imagecompressed.databinding.CropSquareLayoutBinding
-import com.au.module_simplepermission.activity.ActivityForResult
 import com.yalantis.ucrop.UCrop
 import com.yalantis.ucrop.UCrop.EXTRA_OUTPUT_URI
 import com.yalantis.ucrop.UCropActivity
@@ -54,25 +52,12 @@ class CropSquareImageFragment : BindingFragment<CropSquareLayoutBinding>(), UCro
         private const val KEY_SRC_URI = "srcUri"
 
         /**
-         * 启动方形图片裁剪页并通过 ActivityResult 回传结果。
+         * 启动方形图片裁剪流程并向发起页回传结果。
          */
-        fun startCropForResult(
-            context: Context,
-            activityResult: ActivityForResult,
-            srcUri: Uri,
-            activityResultCallback: ActivityResultCallback<ActivityResult>
-        ) {
-            val bundle = Bundle().apply {
-                putString(KEY_SRC_URI, srcUri.toString())
-            }
-
-            FragmentShellActivity.start(
-                context,
-                CropSquareImageFragment::class.java,
-                arguments = bundle,
-                activityResult = activityResult,
-                activityResultCallback = activityResultCallback
-            )
+        fun startCropForResult(caller: Fragment, srcUri: Uri, resultKey: String) {
+            caller.startFlow(R.id.cropSquareFlow, resultKey, Bundle().apply {
+                putString("srcUri", srcUri.toString())
+            })
         }
     }
 
@@ -85,8 +70,9 @@ class CropSquareImageFragment : BindingFragment<CropSquareLayoutBinding>(), UCro
     }
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) { cancelCrop() }
         binding.cancelTv.onClick {
-            requireActivity().finishAfterTransition()
+            cancelCrop()
         }
         binding.usePhotoTv.onClick {
             uCropFragment?.cropAndSaveImage()
@@ -141,13 +127,15 @@ class CropSquareImageFragment : BindingFragment<CropSquareLayoutBinding>(), UCro
         logdNoFile { "loading progress $showLoader" }
     }
 
+    private fun cancelCrop() {
+        completeFlow(Bundle().apply { putInt("resultCode", android.app.Activity.RESULT_CANCELED) })
+    }
+
     override fun onCropFinish(result: UCropFragment.UCropResult) {
         logdNoFile { "on crop finish ${result.mResultCode} ${result.mResultData}" }
-        if (result.mResultCode == UCrop.RESULT_ERROR) {
-            requireActivity().setResult(RESULT_ERROR, Intent())
-        } else {
-            requireActivity().setResult(RESULT_OK, result.mResultData)
-        }
-        requireActivity().finishAfterTransition()
+        completeFlow(Bundle().apply {
+            putInt("resultCode", if (result.mResultCode == UCrop.RESULT_ERROR) RESULT_ERROR else RESULT_OK)
+            putAll(result.mResultData?.extras ?: Bundle.EMPTY)
+        })
     }
 }

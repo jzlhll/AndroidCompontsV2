@@ -5,7 +5,6 @@ import android.view.WindowManager
 import com.allan.androidlearning.databinding.FragmentAndroidUiEditBinding
 import com.au.module_android.utils.immersive
 import com.au.module_androidui.ui.bindings.BindingFragment
-import com.au.module_androidui.ui.views.YourToolbarInfo
 import com.au.module_androidui.widget.CustomTextInputLayout
 
 /**
@@ -27,6 +26,8 @@ class AndroidUiEditFragment : BindingFragment<FragmentAndroidUiEditBinding>() {
     }
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {
+        binding.pageToolbar.title = "Edit"
+        binding.pageToolbar.setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
         binding.inputLayoutEmail.checkInputFun = {
             CustomTextInputLayout.matcherEmail(it)
         }
@@ -48,9 +49,6 @@ class AndroidUiEditFragment : BindingFragment<FragmentAndroidUiEditBinding>() {
         }
     }
 
-    override fun toolbarInfo(): YourToolbarInfo? {
-        return YourToolbarInfo.Defaults("Edit")
-    }
 
     override fun isAutoHideIme(): Boolean {
         return true

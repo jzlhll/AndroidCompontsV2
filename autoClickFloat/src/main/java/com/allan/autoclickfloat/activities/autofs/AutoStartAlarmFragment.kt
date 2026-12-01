@@ -7,7 +7,6 @@ import com.allan.autoclickfloat.databinding.FragmentAutoStartupNewBinding
 import com.au.module_android.Globals
 import com.au.module_android.click.onClick
 import com.au.module_android.log.logd
-import com.au.module_android.utils.asOrNull
 import com.au.module_android.utils.dp
 import com.au.module_android.utils.gone
 import com.au.module_android.utils.hideImeNew
@@ -17,7 +16,6 @@ import com.au.module_android.utils.withMainThread
 import com.au.module_androidui.dialogs.ConfirmBottomDialog
 import com.au.module_androidui.dialogs.ConfirmCenterDialog
 import com.au.module_androidui.toast.MyToastUtil
-import com.au.module_androidui.ui.FragmentShellActivity
 import com.au.module_androidui.ui.bindings.BindingFragment
 import com.au.module_cached.AppDataStore
 import com.au.module_nested.decoration.VertPaddingItemDecoration
@@ -33,7 +31,7 @@ import java.util.Calendar
 class AutoStartAlarmFragment : BindingFragment<FragmentAutoStartupNewBinding>(), ActionDialog.IAction {
 
     private var mLastActionId:String? = null
-    private val adapter = AutoStartAlarmAdapter {
+    private val adapter = AutoStartAlarmAdapter(::deleteAlarm) {
         mLastActionId = it
         ActionDialog.pop(this)
     }
@@ -56,24 +54,22 @@ class AutoStartAlarmFragment : BindingFragment<FragmentAutoStartupNewBinding>(),
 
     private fun deleteAlarm(autoFsId: String) {
         if (AutoFsObj.isAlarmExpired(autoFsId)) {
-            Globals.topActivity?.asOrNull<FragmentShellActivity>()?.let { ac ->
                 ConfirmBottomDialog.show2(
-                    ac.supportFragmentManager,
+                    childFragmentManager,
                     "闹钟已过期",
                     "请选择接下来的操作。",
                     "编辑",
                     "删除",
                     sureClick = {
-                        AutoStartAlarmDialog.edit(ac, autoFsId)
+                        AutoStartAlarmDialog.edit(this, autoFsId)
                         it.dismissAllowingStateLoss()
                     },
                     cancelClick = {
                         AutoFsObj.removeAlarmUi(Globals.app, autoFsId)
                         it.dismissAllowingStateLoss()
                     })
-            }
         } else {
-            AutoStartAlarmDialog.edit(Globals.topActivity as FragmentShellActivity, autoFsId)
+            AutoStartAlarmDialog.edit(this, autoFsId)
         }
     }
 

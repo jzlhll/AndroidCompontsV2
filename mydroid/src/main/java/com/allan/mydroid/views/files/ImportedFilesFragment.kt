@@ -41,7 +41,6 @@ import org.koin.android.ext.android.inject
 
 /** 按导入来源展示文件名、大小和对应的移除操作。 */
 class ImportedFilesFragment : ComposeViewFragment() {
-    override var customBackActionEnable = false
     private val repository: GlobalShareInRepoObj by inject()
 
     companion object {

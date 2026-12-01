@@ -1,17 +1,13 @@
 package com.au.jobstudy.completed
 
+import com.au.module_androidui.ui.onFlowResult
+import com.au.module_androidui.ui.startFlow
 import android.os.Bundle
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.au.jobstudy.check.bean.CompletedEntity
-import com.au.jobstudy.checkwith.CheckWithFragment
 import com.au.jobstudy.databinding.FragmentCompletedBinding
 import com.au.jobstudy.utils.ISingleDayer
 import com.au.jobstudy.utils.WeekDateUtil
-import com.au.module_android.Globals
-import com.au.module_gson.fromGson
-import com.au.module_simplepermission.createActivityForResult
 import com.au.module_androidui.ui.bindings.BindingFragment
-import com.au.module_androidui.ui.views.YourToolbarInfo
 import com.au.module_android.utils.unsafeLazy
 import org.koin.android.ext.android.get
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -29,30 +25,18 @@ class CompletedFragment : BindingFragment<FragmentCompletedBinding>() {
 
     private val isWeek by unsafeLazy { arguments?.getBoolean("isWeek") ?: false }
 
-    val activityLauncher = createActivityForResult()
 
-    override fun toolbarInfo(): YourToolbarInfo? {
-        return YourToolbarInfo.Defaults("任务列表")
-    }
+
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {
+        binding.pageToolbar.title = "任务列表"
+        binding.pageToolbar.setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
         binding.rcv.layoutManager = LinearLayoutManager(requireContext())
         binding.rcv.adapter = CompletedAdapter(itemClick = { bean->
-            CheckWithFragment.start(Globals.app, activityLauncher,
-                bean.workEntity, bean.completedEntity) {
-                val completedEntity = it.data?.getStringExtra("completedEntity")
-                if (completedEntity != null) {
-                    completedEntity.fromGson<CompletedEntity>()?.dayWorkId?.let { workId->
-                        val completedBean = adpater.datas.find { d-> (d is CompletedBean) && d.workEntity.id == workId }
-                        if (completedBean != null) {
-                            val index = adpater.datas.indexOf(completedBean)
-                            viewModel.updateABean(completedBean as CompletedBean) {
-                                adpater.notifyItemChanged(index)
-                            }
-                        }
-                    }
-                }
-            }
+            startFlow(com.au.jobstudy.R.id.checkFlow, "checkResult", Bundle().apply {
+                putLong("workId", bean.workEntity.id)
+                putLong("completedId", bean.completedEntity?.id ?: 0L)
+            })
         }).also {
             adpater = it
             it.loadMoreAction = {
@@ -89,6 +73,18 @@ class CompletedFragment : BindingFragment<FragmentCompletedBinding>() {
             viewModel.fetchWeek(weeks)
         }
 
+    }
+
+    override fun onViewCreated(view: android.view.View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        onFlowResult("checkResult") { result ->
+            val workId = result.getLong("workId")
+            val item = adpater.datas.filterIsInstance<CompletedBean>().firstOrNull { it.workEntity.id == workId }
+            if (item != null) viewModel.updateABean(item) {
+                val index = adpater.datas.indexOf(item)
+                if (index >= 0) adpater.notifyItemChanged(index)
+            }
+        }
     }
 
     private fun getWeeks(weekStartDay:Int) : IntArray {

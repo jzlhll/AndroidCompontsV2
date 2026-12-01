@@ -1,5 +1,6 @@
 package com.allan.androidlearning.androidui.shadow
 
+import com.au.module_androidui.ui.finishPage
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -30,7 +31,7 @@ class AuDebugComposeShadowFragment : ComposeViewFragment() {
         val selectedImageUri = imageUri ?: return
         AuDebugComposeShadowScreen(
             imageUri = selectedImageUri,
-            onBackClick = { requireActivity().finishAfterTransition() },
+            onBackClick = { finishPage() },
         )
     }
 }

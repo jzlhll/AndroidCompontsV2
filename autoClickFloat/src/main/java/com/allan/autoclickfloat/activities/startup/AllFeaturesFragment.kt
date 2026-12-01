@@ -1,5 +1,6 @@
 package com.allan.autoclickfloat.activities.startup
 
+import androidx.navigation.fragment.findNavController
 import android.Manifest
 import android.app.AlarmManager
 import android.content.Context
@@ -10,22 +11,14 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.view.View
 import androidx.core.net.toUri
-import com.allan.autoclickfloat.activities.autofs.AutoFsScreenOnFragment
-import com.allan.autoclickfloat.activities.autofs.AutoStartAlarmFragment
 import com.allan.autoclickfloat.activities.autofs.canWrite
 import com.allan.autoclickfloat.activities.autofs.goToManageSetting
-import com.allan.autoclickfloat.activities.autooneclick.AutoContinuousClickActivityFragment
 import com.allan.autoclickfloat.activities.coverscreen.CoverScreenFloatingView
-import com.allan.autoclickfloat.activities.nongyao.NongyaoFragment
-import com.allan.autoclickfloat.activities.recordprojects.RecordProjectsAllFragment
 import com.allan.autoclickfloat.consts.Const
 import com.allan.autoclickfloat.databinding.AllFeaturesFragmentBinding
-import com.au.logsystem.LogSystemFragment
 import com.au.module_android.click.onClick
 import com.au.module_android.log.logd
 import com.au.module_androidui.dialogs.ConfirmCenterDialog
-import com.au.module_androidui.ui.FragmentShellActivity
-import com.au.module_androidui.ui.FragmentShellOrientationActivity
 import com.au.module_androidui.ui.bindings.BindingFragment
 import com.au.module_androidui.ui.startActivityFix
 import com.au.module_simplepermission.gotoFloatWindowPermission
@@ -37,8 +30,7 @@ class AllFeaturesFragment : BindingFragment<AllFeaturesFragmentBinding>() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.autoClickButton.onClick {
-            FragmentShellActivity.start(requireActivity(), AutoContinuousClickActivityFragment::class.java,
-                showActivityClass = FragmentShellOrientationActivity::class.java)
+            findNavController().navigate(com.allan.autoclickfloat.R.id.autoContinuousClickActivityFragment)
         }
 
         binding.coverScreenBtn.onClick {
@@ -56,21 +48,19 @@ class AllFeaturesFragment : BindingFragment<AllFeaturesFragmentBinding>() {
         }
 
         binding.recordModeBtn.onClick {
-            FragmentShellActivity.start(requireActivity(), RecordProjectsAllFragment::class.java,
-                showActivityClass = FragmentShellOrientationActivity::class.java)
+            findNavController().navigate(com.allan.autoclickfloat.R.id.recordProjectsAllFragment)
         }
 
         binding.nongyaoBtn.onClick {
-            FragmentShellActivity.start(requireActivity(), NongyaoFragment::class.java,
-                showActivityClass = FragmentShellOrientationActivity::class.java)
+            findNavController().navigate(com.allan.autoclickfloat.R.id.nongyaoFragment)
         }
 
         binding.debugBtn.onClick {
-            FragmentShellActivity.start(requireActivity(), AutoFsScreenOnFragment::class.java)
+            findNavController().navigate(com.allan.autoclickfloat.R.id.autoFsScreenOnFragment)
         }
 
         binding.logSysBtn.onClick {
-            FragmentShellActivity.start(requireActivity(), LogSystemFragment::class.java)
+            findNavController().navigate(com.au.logsystem.R.id.logFlow)
         }
 
         Const.autoOnePoint.autoOnePointOpenLiveData.observe(viewLifecycleOwner) {
@@ -114,7 +104,7 @@ class AllFeaturesFragment : BindingFragment<AllFeaturesFragmentBinding>() {
                                 it.dismiss()
                             })
                     } else {
-                        FragmentShellActivity.start(requireContext(), AutoStartAlarmFragment::class.java)
+                        findNavController().navigate(com.allan.autoclickfloat.R.id.autoStartAlarmFragment)
                     }
                 } else {
                     ConfirmCenterDialog.show(childFragmentManager, "设置", "本功能需要调节亮度，即将跳转到系统设置，给予授权。", "OK", "取消",

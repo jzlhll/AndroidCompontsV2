@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/learning_navigation"
+    app:startDestination="@id/entryHomeFragment">
+    <fragment android:id="@+id/entryHomeFragment" android:name="com.allan.androidlearning.EntryHomeFragment" />
+    <fragment android:id="@+id/smartRefreshLayoutTestFragment" android:name="com.allan.androidlearning.refresh.SmartRefreshLayoutTestFragment" />
+    <fragment android:id="@+id/asrAndTtsFragment" android:name="com.allan.androidlearning.tts_asr.AsrAndTtsFragment" />
+    <fragment android:id="@+id/pictureSelectorTestFragment" android:name="com.allan.androidlearning.pictureselector.PictureSelectorTestFragment" />
+    <fragment android:id="@+id/picStackFragment" android:name="com.allan.androidlearning.picwall.PicStackFragment" />
+    <fragment android:id="@+id/picWallFragment" android:name="com.allan.androidlearning.picwall.PicWallFragment" />
+    <fragment android:id="@+id/ksonTestFragment" android:name="com.allan.androidlearning.kson.KsonTestFragment" />
+    <fragment android:id="@+id/logSystemFragment" android:name="com.allan.androidlearning.activities2.LogSystemFragment" />
+    <fragment android:id="@+id/webViewEditFragment" android:name="com.allan.androidlearning.activities2.WebViewEditFragment" />
+    <fragment android:id="@+id/flowStudyFragment" android:name="com.allan.androidlearning.activities2.FlowStudyFragment" />
+    <fragment android:id="@+id/flowDistinctUntilChangedTestFragment" android:name="com.allan.androidlearning.activities2.FlowDistinctUntilChangedTestFragment" />
+    <fragment android:id="@+id/rMWLPropertyFragment" android:name="com.allan.androidlearning.activities2.RMWLPropertyFragment" />
+    <fragment android:id="@+id/alphaBlurTestFragment" android:name="com.allan.androidlearning.activities2.AlphaBlurTestFragment" />
+    <fragment android:id="@+id/flexLayoutTestFragment" android:name="com.allan.androidlearning.activities2.FlexLayoutTestFragment" />
+    <fragment android:id="@+id/mediaVpTestFragment" android:name="com.allan.androidlearning.activities2.MediaVpTestFragment" />
+    <fragment android:id="@+id/drawerLayoutFragment" android:name="com.allan.androidlearning.activities2.DrawerLayoutFragment" />
+    <fragment android:id="@+id/animActivityTestFragment" android:name="com.allan.androidlearning.activities2.AnimActivityTestFragment" />
+    <fragment android:id="@+id/avatarViewTestFragment" android:name="com.allan.androidlearning.activities2.AvatarViewTestFragment" />
+    <fragment android:id="@+id/channelStudyFragment" android:name="com.allan.androidlearning.activities2.ChannelStudyFragment" />
+    <fragment android:id="@+id/kotlinChannelStudyFragment" android:name="com.allan.androidlearning.activities2.KotlinChannelStudyFragment" />
+    <fragment android:id="@+id/dialogsTestFragment" android:name="com.allan.androidlearning.dialogs.DialogsTestFragment" />
+    <fragment android:id="@+id/dataStoreFragment" android:name="com.allan.androidlearning.activities.DataStoreFragment" />
+    <fragment android:id="@+id/floatingWindowTestFragment" android:name="com.allan.androidlearning.activities.FloatingWindowTestFragment" />
+    <fragment android:id="@+id/webBridgeFragment" android:name="com.allan.androidlearning.activities.WebBridgeFragment" />
+    <fragment android:id="@+id/activityJumpFragment" android:name="com.allan.androidlearning.activities.ActivityJumpFragment" />
+    <fragment android:id="@+id/monoSpaceFragment" android:name="com.allan.androidlearning.activities.MonoSpaceFragment" />
+    <fragment android:id="@+id/permissionTestFragment" android:name="com.allan.androidlearning.activities.PermissionTestFragment" />
+    <fragment android:id="@+id/cropEntryFragment" android:name="com.allan.androidlearning.activities.CropEntryFragment" />
+    <fragment android:id="@+id/notifyFragment" android:name="com.allan.androidlearning.activities.NotifyFragment" />
+    <fragment android:id="@+id/canvasFragment" android:name="com.allan.androidlearning.activities.CanvasFragment" />
+    <fragment android:id="@+id/rgbToHexFragment" android:name="com.allan.androidlearning.activities.RgbToHexFragment" />
+    <fragment android:id="@+id/coroutineFragment" android:name="com.allan.androidlearning.activities.CoroutineFragment" />
+    <fragment android:id="@+id/liveDataFragment" android:name="com.allan.androidlearning.activities.LiveDataFragment" />
+    <fragment android:id="@+id/newPhotoPickerFragment" android:name="com.allan.androidlearning.activities.NewPhotoPickerFragment" />
+    <fragment android:id="@+id/darkModeAndLocalesFragment" android:name="com.allan.androidlearning.activities.DarkModeAndLocalesFragment" />
+    <fragment android:id="@+id/webVideoPlayFragment" android:name="com.allan.androidlearning.activities.WebVideoPlayFragment" />
+    <fragment android:id="@+id/fontTestFragment" android:name="com.allan.androidlearning.activities.FontTestFragment" />
+    <fragment android:id="@+id/webUploadFragment" android:name="com.allan.androidlearning.activities.WebUploadFragment" />
+    <fragment android:id="@+id/composeUiTestFragment" android:name="com.allan.androidlearning.androidui.ComposeUiTestFragment" />
+    <fragment android:id="@+id/androidUiFragment" android:name="com.allan.androidlearning.androidui.AndroidUiFragment" />
+    <fragment android:id="@+id/auDebugComposeShadowFragment" android:name="com.allan.androidlearning.androidui.shadow.AuDebugComposeShadowFragment" />
+    <fragment android:id="@+id/auDebugXmlShadowFragment" android:name="com.allan.androidlearning.androidui.shadow.AuDebugXmlShadowFragment" />
+    <fragment android:id="@+id/refreshRcvFragment" android:name="com.allan.androidlearning.refresh.RefreshRcvFragment" />
+    <fragment android:id="@+id/animActivityTest2Fragment" android:name="com.allan.androidlearning.activities2.AnimActivityTest2Fragment" />
+    <fragment android:id="@+id/webEChartsHtmlRtcRecordFragment" android:name="com.allan.androidlearning.activities.WebEChartsHtmlRtcRecordFragment" />
+    <fragment android:id="@+id/webEChartsWebViewSoftRecordFragment" android:name="com.allan.androidlearning.activities.WebEChartsWebViewSoftRecordFragment" />
+    <fragment android:id="@+id/webEChartsGetDataUrlBitmapFragment" android:name="com.allan.androidlearning.activities.WebEChartsGetDataUrlBitmapFragment" />
+    <fragment android:id="@+id/androidUiEditFragment" android:name="com.allan.androidlearning.androidui.AndroidUiEditFragment" />
+    <fragment android:id="@+id/androidUiEdit2Fragment" android:name="com.allan.androidlearning.androidui.AndroidUiEdit2Fragment" />
+    <fragment android:id="@+id/androidUiEdit3Fragment" android:name="com.allan.androidlearning.androidui.AndroidUiEdit3Fragment" />
+    <include app:graph="@navigation/log_navigation" />
+    <include app:graph="@navigation/crop_circle_navigation" />
+    <include app:graph="@navigation/crop_square_navigation" />
+</navigation>

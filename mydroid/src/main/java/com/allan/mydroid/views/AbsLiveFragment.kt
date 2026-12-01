@@ -2,7 +2,8 @@ package com.allan.mydroid.views
 
 import android.os.Bundle
 import androidx.annotation.CallSuper
-import androidx.appcompat.app.AppCompatActivity
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -15,7 +16,6 @@ import com.allan.mydroid.globals.GlobalDroidServerObj
 import com.allan.mydroid.network.GlobalNetworkMonitorObj
 import com.au.module_android.Globals
 import com.au.module_androidui.ui.bindings.BindingFragment
-import com.au.module_android.utils.asOrNull
 import com.au.module_android.utils.launchRepeatOnStarted
 import com.au.module_androidui.dialogs.ConfirmBottomSingleDialog
 import kotlinx.coroutines.launch
@@ -23,27 +23,11 @@ import org.koin.android.ext.android.inject
 import java.util.UUID
 
 abstract class AbsLiveFragment<VB: ViewBinding> : BindingFragment<VB>() {
-    override var customBackActionEnable = false
-
-
     /** 子类返回当前 live 服务模式。 */
     abstract fun getMode(): MyDroidMode
     companion object {
         private const val KEY_TEXT_CHAT_ROOM_ID = "live_text_chat_room_id"
 
-        fun showExitDialogLater() {
-            Globals.mainHandler.postDelayed({
-                Globals.topActivity.asOrNull<AppCompatActivity>()?.let { ac->
-                    ConfirmBottomSingleDialog.Companion.show(ac.supportFragmentManager,
-                        ac.getString(R.string.tips),
-                        ac.getString(R.string.inactivity_message),
-                        ac.getString(R.string.action_confirm),
-                    ) {
-                        it.dismissAllowingStateLoss()
-                    }
-                }
-            }, 1500)
-        }
     }
 
     /**
@@ -85,8 +69,20 @@ abstract class AbsLiveFragment<VB: ViewBinding> : BindingFragment<VB>() {
         if (autoExistLongTimeInActive) {
             launchRepeatOnStarted {
                 globalDroidServer.aliveStoppedFlow.collect {
-                    findNavController().popBackStack()
-                    showExitDialogLater()
+                    val host = requireActivity()
+                    if (findNavController().popBackStack()) {
+                        host.lifecycleScope.launch {
+                            delay(1500.milliseconds)
+                            if (host.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                                !host.supportFragmentManager.isStateSaved) {
+                                ConfirmBottomSingleDialog.show(host.supportFragmentManager,
+                                    Globals.app.getString(R.string.tips),
+                                    Globals.app.getString(R.string.inactivity_message),
+                                    Globals.app.getString(R.string.action_confirm),
+                                ) { it.dismissAllowingStateLoss() }
+                            }
+                        }
+                    }
                 }
             }
         }

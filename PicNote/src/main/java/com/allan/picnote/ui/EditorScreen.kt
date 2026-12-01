@@ -1,5 +1,6 @@
 package com.allan.picnote.ui
 
+import androidx.activity.compose.BackHandler
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,9 +30,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import com.allan.picnote.R
 import com.allan.picnote.data.repositories.DocumentRepository
 import com.au.module_androiduiex.landscape.SecondaryPageScaffold
@@ -83,8 +81,7 @@ fun EditorScreen(
         }
     }
     val editable = active && state.loaded && !state.loading && !state.busy && state.saved == null
-    val backState = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
-    NavigationBackHandler(state = backState, isBackEnabled = active, onBackCompleted = close)
+    BackHandler(enabled = active, onBack = close)
     val valid = when {
         creatingDocument || titleNode || chapter -> state.title.trim().isNotEmpty()
         introduction -> state.fixed || state.body.isNotBlank()

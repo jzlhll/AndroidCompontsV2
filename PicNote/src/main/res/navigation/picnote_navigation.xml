@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/picnote_navigation"
+    app:startDestination="@id/homePage">
+    <fragment android:id="@+id/homePage" android:name="com.allan.picnote.ui.PicNotePageFragment" />
+    <fragment android:id="@+id/settingsPage" android:name="com.allan.picnote.ui.PicNotePageFragment" />
+    <fragment android:id="@+id/advancedSettingsPage" android:name="com.allan.picnote.ui.PicNotePageFragment" />
+    <fragment android:id="@+id/appearancePage" android:name="com.allan.picnote.ui.PicNotePageFragment" />
+    <fragment android:id="@+id/languagePage" android:name="com.allan.picnote.ui.PicNotePageFragment" />
+    <fragment android:id="@+id/importModePage" android:name="com.allan.picnote.ui.PicNotePageFragment" />
+    <fragment android:id="@+id/bluetoothSendPage" android:name="com.allan.picnote.ui.PicNotePageFragment" />
+    <fragment android:id="@+id/bluetoothReceivePage" android:name="com.allan.picnote.ui.PicNotePageFragment" />
+    <fragment android:id="@+id/editPage" android:name="com.allan.picnote.ui.PicNotePageFragment" />
+</navigation>

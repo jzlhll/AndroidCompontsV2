@@ -8,6 +8,9 @@ import com.au.jobstudy.check.bean.WorkEntity
 
 @Dao
 interface WorkDao {
+    @Query("SELECT * FROM work WHERE id = :id")
+    suspend fun findWork(id: Long): WorkEntity?
+
     @Insert
     fun insert(beans:List<WorkEntity>) : LongArray
 

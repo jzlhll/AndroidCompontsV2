@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/job_navigation"
+    app:startDestination="@id/jobHomeFragment">
+    <fragment android:id="@+id/jobHomeFragment" android:name="com.au.jobstudy.JobHomeFragment" />
+    <fragment android:id="@+id/completedFragment" android:name="com.au.jobstudy.completed.CompletedFragment" />
+    <fragment android:id="@+id/englishCheckFragment" android:name="com.au.jobstudy.words.ui.EnglishCheckFragment" />
+    <fragment android:id="@+id/excelLoadingFragment" android:name="com.au.jobstudy.words.ui.ExcelLoadingFragment" />
+    <navigation android:id="@+id/checkFlow" app:startDestination="@id/checkWithFragment">
+        <fragment android:id="@+id/checkWithFragment" android:name="com.au.jobstudy.checkwith.CheckWithFragment" />
+    </navigation>
+</navigation>

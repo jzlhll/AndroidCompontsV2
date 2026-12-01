@@ -1,21 +1,20 @@
 package com.allan.androidlearning.androidui
 
+import androidx.navigation.fragment.findNavController
 import android.annotation.SuppressLint
 import android.graphics.Color
 import android.os.Bundle
 import androidx.core.content.ContextCompat
-import com.allan.androidlearning.activities.DarkModeAndLocalesFragment
 import com.allan.androidlearning.R
 import com.allan.androidlearning.databinding.FragmentAndroidUi1Binding
 import com.au.module_android.Globals
 import com.au.module_android.click.onClick
-import com.au.module_androidui.ui.FragmentShellActivity
 import com.au.module_androidui.ui.bindings.BindingFragment
 
 class AndroidUi1Fragment : BindingFragment<FragmentAndroidUi1Binding>() {
     override fun onBindingCreated(savedInstanceState: Bundle?) {
         binding.settingsBtn.onClick {
-            FragmentShellActivity.start(requireContext(), DarkModeAndLocalesFragment::class.java)
+            findNavController().navigate(com.allan.androidlearning.R.id.darkModeAndLocalesFragment)
         }
         buttons()
         blocks()

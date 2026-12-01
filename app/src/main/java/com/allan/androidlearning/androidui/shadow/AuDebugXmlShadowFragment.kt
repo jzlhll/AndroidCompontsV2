@@ -1,5 +1,6 @@
 package com.allan.androidlearning.androidui.shadow
 
+import com.au.module_androidui.ui.finishPage
 import android.graphics.Color
 import android.graphics.Outline
 import android.net.Uri
@@ -37,7 +38,7 @@ class AuDebugXmlShadowFragment : BindingFragment<FragmentAuDebugXmlShadowBinding
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {
         binding.backBtn.onClick {
-            requireActivity().finishAfterTransition()
+            finishPage()
         }
         binding.circleBlurHost.outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {

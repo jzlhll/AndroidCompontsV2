@@ -1,37 +1,24 @@
 package com.au.jobstudy.words.ui
 
-import android.content.Context
+import org.koin.android.ext.android.inject
+import androidx.navigation.fragment.findNavController
 import android.os.Bundle
 import android.view.View
-import com.au.jobstudy.UiNames
 import com.au.jobstudy.databinding.FragmentEnglishCheckBinding
 import com.au.jobstudy.words.constants.WordsManager
 import com.au.jobstudy.words.domain.TTSNative
 import com.au.module_androidui.ui.bindings.BindingFragment
-import com.au.module_androidui.ui.namedLaunch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /**
  * 英文打卡Fragment
  * 显示单词学习界面，包含单词、音标、发音和释义
  */
-class EnglishCheckFragment(
-    private val wordsManager : WordsManager
-) : BindingFragment<FragmentEnglishCheckBinding>() {
-
-//    private val loadingTest : LoadingTest by inject()
-    companion object {
-        private const val ARG_WORD_INDEX = "word_index"
-        private const val ARG_TOTAL_WORDS = "total_words"
-
-        fun start(context: Context, currentIndex: Int, totalWords: Int) {
-            UiNames.ENGLISH_CHECK.namedLaunch(
-                context,
-                Bundle().apply {
-                    putInt(ARG_WORD_INDEX, currentIndex)
-                    putInt(ARG_TOTAL_WORDS, totalWords)
-                })
-        }
+class EnglishCheckFragment : BindingFragment<FragmentEnglishCheckBinding>() {
+    private val wordsManager: WordsManager by inject()
+    private companion object {
+        const val ARG_WORD_INDEX = "word_index"
+        const val ARG_TOTAL_WORDS = "total_words"
     }
 
     private val mViewModel: CheckViewModel by viewModel()
@@ -96,7 +83,7 @@ class EnglishCheckFragment(
     private fun setupClickListeners() {
         // 返回按钮点击事件
         binding.backBtn.setOnClickListener {
-            requireActivity().finishAfterTransition()
+            findNavController().popBackStack()
         }
 
         // 播放按钮点击事件

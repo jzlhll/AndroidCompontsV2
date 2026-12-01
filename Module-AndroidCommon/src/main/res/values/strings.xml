@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crash_activity_title">App error</string>
+    <string name="crash_activity_version">App version: %1$s</string>
+    <string name="crash_activity_restart">Restart app</string>
+    <string name="crash_activity_copy">Copy details</string>
+    <string name="crash_activity_copied">Error details copied</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.allan.picnote.ui
 
+import androidx.activity.compose.BackHandler
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
@@ -47,9 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import com.allan.picnote.R
 import com.allan.picnote.data.WelcomeDocumentId
 import com.allan.picnote.data.NodeGuideKind
@@ -186,11 +184,9 @@ fun HomeScreen(
     val documentActionsDescription = stringResource(R.string.document_actions)
     val openPickerDescription = stringResource(R.string.open_picker_add_images)
     val closeDescription = stringResource(R.string.close)
-    val mergeBackState = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
-    NavigationBackHandler(
-        state = mergeBackState,
-        isBackEnabled = active && mergeSelection != null && merging == null && drawer.isClosed,
-        onBackCompleted = { viewModel.setMergeSelection(null) },
+    BackHandler(
+        enabled = active && mergeSelection != null && merging == null && drawer.isClosed,
+        onBack = { viewModel.setMergeSelection(null) },
     )
     LaunchedEffect(state.pending) {
         if (state.pending.isEmpty()) ribbon = false

@@ -4,8 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
-import com.au.module_androidui.ui.FragmentShellActivity
-import com.au.module_android.utils.findMyLaunchActivity
+import com.allan.autoclickfloat.AllPermissionActivity
 import com.au.module_android.log.logEx
 import com.au.module_android.log.logd
 import com.au.module_androidui.ui.startActivityFix
@@ -14,14 +13,10 @@ import kotlin.math.abs
 class AlarmReceiver : BroadcastReceiver() {
     companion object {
         fun start(context: Context) {
-            val pair = findMyLaunchActivity(context)
-            if (!pair.second) {
-                context.startActivityFix(pair.first.also {
-                    it.putExtra("alarm", "alarmIsComingWhenNoStartActivity")
-                })
-            } else {
-                FragmentShellActivity.start(context, AutoFsScreenOnFragment::class.java)
-            }
+            context.startActivityFix(Intent(context, AllPermissionActivity::class.java).apply {
+                putExtra("alarm", "alarmIsComingWhenNoStartActivity")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
         }
     }
 

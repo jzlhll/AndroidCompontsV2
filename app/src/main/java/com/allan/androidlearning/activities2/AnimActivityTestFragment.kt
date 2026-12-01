@@ -1,5 +1,6 @@
 package com.allan.androidlearning.activities2
 
+import androidx.navigation.fragment.findNavController
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -9,7 +10,6 @@ import android.widget.LinearLayout
 import com.allan.classnameanno.EntryFrgName
 import com.au.module_android.click.onClick
 import com.au.module_android.utils.dp
-import com.au.module_androidui.ui.FragmentShellActivity
 import com.au.module_androidui.ui.views.ViewFragment
 
 @EntryFrgName
@@ -27,11 +27,9 @@ class AnimActivityTestFragment : ViewFragment() {
                 it.width = 200.dp
                 it.height = 54.dp
                 it.onClick {
-                    FragmentShellActivity.start(requireContext(),
-                        AnimActivityTest2Fragment::class.java,
-                        enterAnim = com.au.module_androidui.R.anim.dialog_bottom_in,
-                        exitAnim = com.au.module_androidui.R.anim.dialog_bottom_out
-                        )
+                    findNavController().navigate(com.allan.androidlearning.R.id.animActivityTest2Fragment, null,
+                    androidx.navigation.NavOptions.Builder().setEnterAnim(com.au.module_androidui.R.anim.dialog_bottom_in)
+                        .setPopExitAnim(com.au.module_androidui.R.anim.dialog_bottom_out).build())
                 }
             })
         }

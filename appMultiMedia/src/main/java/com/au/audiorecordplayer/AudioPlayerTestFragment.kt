@@ -14,7 +14,6 @@ import com.au.audiorecordplayer.util.MainUIManager
 import com.au.audiorecordplayer.util.MyLog
 import com.au.module_android.click.onClick
 import com.au.module_androidui.ui.bindings.BindingFragment
-import com.au.module_androidui.ui.views.YourToolbarInfo
 import java.io.File
 
 
@@ -26,6 +25,8 @@ class AudioPlayerTestFragment : BindingFragment<AudioPlaysBinding>() {
     private var mAudioFile: File? = null
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {
+        binding.pageToolbar.title = "AudioPlayers"
+        binding.pageToolbar.setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
         myMediaPlayerController = MyMediaPlayerController(
             binding.mediaPlayerSeekBar as SeekBar?,
             binding.mediaPlayerCurrentText as TextView?
@@ -167,7 +168,4 @@ class AudioPlayerTestFragment : BindingFragment<AudioPlaysBinding>() {
         return files[randomId]
     }
 
-    override fun toolbarInfo(): YourToolbarInfo? {
-        return YourToolbarInfo.Defaults("AudioPlayers")
-    }
 }

@@ -1,5 +1,6 @@
 package com.allan.picnote.ui
 
+import androidx.activity.compose.BackHandler
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
 import android.content.res.Configuration
@@ -56,9 +57,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import com.allan.picnote.R
 import com.allan.picnote.bluetooth.BluetoothDiscoverability
 import com.allan.picnote.bluetooth.BluetoothSystemAction
@@ -200,10 +198,9 @@ fun BluetoothTransferScreen(
             currentOnClose(openDocumentId, importedDocument)
         }
     }
-    NavigationBackHandler(
-        state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
-        isBackEnabled = active,
-        onBackCompleted = { requestLeave() },
+    BackHandler(
+        enabled = active,
+        onBack = { requestLeave() },
     )
 
     val cancelAvailable = when (state.phase) {

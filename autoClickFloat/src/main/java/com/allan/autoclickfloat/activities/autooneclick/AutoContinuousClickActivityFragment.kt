@@ -1,5 +1,6 @@
 package com.allan.autoclickfloat.activities.autooneclick
 
+import com.au.module_androidui.ui.finishPage
 import android.os.Bundle
 import androidx.core.widget.doAfterTextChanged
 import com.allan.autoclickfloat.AllPermissionActivity
@@ -59,7 +60,7 @@ class AutoContinuousClickActivityFragment : BindingFragment<AutoContinuousClickA
         }
 
         binding.backBtn.onClick {
-            requireActivity().finishAfterTransition()
+            finishPage()
         }
 
         val ms = Const.autoOnePoint.autoOnePointClickMsLiveData.value //不做一直的监听。不然就来回设置input了
@@ -126,7 +127,7 @@ class AutoContinuousClickActivityFragment : BindingFragment<AutoContinuousClickA
                     it.dismissAllowingStateLoss()
                 },
                 cancelBlock = {
-                    requireActivity().finishAfterTransition()
+                    finishPage()
                 })
             dialog.isCancelable = false
         }

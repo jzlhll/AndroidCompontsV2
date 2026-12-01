@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/monitor_navigation"
+    app:startDestination="@id/homePage">
+    <fragment android:id="@+id/homePage" android:name="childmonitor.ui.MonitorPageFragment" />
+    <fragment android:id="@+id/capabilityProbePage" android:name="childmonitor.ui.MonitorPageFragment" />
+    <fragment android:id="@+id/statisticsPage" android:name="childmonitor.ui.MonitorPageFragment" />
+    <fragment android:id="@+id/storagePage" android:name="childmonitor.ui.MonitorPageFragment" />
+    <fragment android:id="@+id/avatarPage" android:name="childmonitor.ui.MonitorPageFragment" />
+    <fragment android:id="@+id/albumPage" android:name="childmonitor.ui.MonitorPageFragment" />
+    <fragment android:id="@+id/resultPage" android:name="childmonitor.ui.MonitorPageFragment" />
+    <fragment android:id="@+id/playbackPage" android:name="childmonitor.ui.MonitorPageFragment" />
+</navigation>

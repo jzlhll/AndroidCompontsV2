@@ -2,7 +2,6 @@ package com.allan.androidlearning.activities
 
 import android.graphics.Color
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.annotation.ColorInt
 import androidx.core.view.updatePadding
 import com.allan.androidlearning.R
@@ -10,7 +9,6 @@ import com.allan.androidlearning.databinding.FragmentRgb2HexBinding
 import com.allan.classnameanno.EntryFrgName
 import com.au.module_android.click.onClick
 import com.au.module_androidui.ui.bindings.BindingFragment
-import com.au.module_androidui.ui.views.YourToolbarInfo
 import com.au.module_android.utils.ImeHelper
 import com.au.module_android.utils.hideImeNew
 import kotlin.math.min
@@ -20,6 +18,8 @@ class RgbToHexFragment : BindingFragment<FragmentRgb2HexBinding>() {
     private var doOncePaddingTop = false
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {
+        binding.pageToolbar.title = "RGB2Hex"
+        binding.pageToolbar.setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
         requireActivity().title = "RGB to Hex"
         ImeHelper.assist(requireActivity())?.let {
             it.setOnImeListener { imeOffset,_,statusBarHeight,navigationBarHeight->
@@ -105,9 +105,6 @@ class RgbToHexFragment : BindingFragment<FragmentRgb2HexBinding>() {
         }
     }
 
-    override fun toolbarInfo(): YourToolbarInfo? {
-        return YourToolbarInfo.Defaults("RGB2Hex")
-    }
 
     @ColorInt
     fun getArgb(alphaStr:String, r:Int, g:Int, b:Int) : Int{

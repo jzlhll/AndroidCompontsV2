@@ -1,6 +1,6 @@
 package childmonitor.app
 
-import android.app.Application
+import com.au.module_android.CommonInitApplication
 import childmonitor.TAG
 import com.au.module_android.log.logDebugEnabled
 import com.au.module_android.log.logdNoFile
@@ -20,10 +20,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.sync.Semaphore
 
 /** 持有唯一持久化容器和 Runtime，相机平台绑定在首页可撤销地注册。 */
-class MonitorApplication : Application() {
+class MonitorApplication : CommonInitApplication() {
     override fun onCreate() {
         super.onCreate()
-        com.au.module_android.Globals.internalApp = this
         logDebugEnabled = childmonitor.android.BuildConfig.DEBUG
         logdNoFile(tag = TAG) {
             "application started version=${childmonitor.android.BuildConfig.VERSION_NAME} versionCode=${childmonitor.android.BuildConfig.VERSION_CODE} sdk=${android.os.Build.VERSION.SDK_INT}"

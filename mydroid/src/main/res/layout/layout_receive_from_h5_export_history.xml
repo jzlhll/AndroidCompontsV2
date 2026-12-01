@@ -16,7 +16,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <com.au.module_androidui.widget.CustomToolbar
+        <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/historyToolbar"
             android:layout_width="match_parent"
             android:layout_height="48dp"

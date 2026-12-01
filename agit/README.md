@@ -1,6 +1,6 @@
 # AGit
 
-基于单 `ComponentActivity`、Material 3 Compose、Navigation 3、Koin 和 StateFlow 的 GitHub 客户端。
+基于单 `AbsNav2Activity`、Material 3 Compose、Fragment Navigation 2、Koin 和 StateFlow 的 GitHub 客户端。
 
 功能范围、界面状态与异常策略见 [docs/README.md](docs/README.md)，Git 操作边界见 [docs/git-workflow.md](docs/git-workflow.md)，结构与兼容性见 [docs/architecture.md](docs/architecture.md)。
 

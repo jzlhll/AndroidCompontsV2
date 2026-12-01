@@ -3,6 +3,9 @@ package com.allan.autoclickfloat.activities.autofs
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import androidx.activity.OnBackPressedCallback
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
 import androidx.lifecycle.lifecycleScope
@@ -177,6 +180,10 @@ class AutoStartFragment : BindingFragment<FragmentAutoStartupBinding>(), ISeekHe
     }
 
     private var targetTimeMillis = -1L
+        set(value) {
+            field = value
+            timerBackCallback.isEnabled = value != -1L && isResumed
+        }
     private var targetTimeStr = ""
 
     fun answer(): Pair<Long, String> {
@@ -255,6 +262,7 @@ class AutoStartFragment : BindingFragment<FragmentAutoStartupBinding>(), ISeekHe
 
     override fun onResume() {
         super.onResume()
+        timerBackCallback.isEnabled = targetTimeMillis != -1L
 
         requireActivity().window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
@@ -280,6 +288,7 @@ class AutoStartFragment : BindingFragment<FragmentAutoStartupBinding>(), ISeekHe
     }
 
     override fun onPause() {
+        timerBackCallback.isEnabled = false
         super.onPause()
         requireActivity().window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         mCurrentTimeJob?.cancel()
@@ -304,21 +313,23 @@ class AutoStartFragment : BindingFragment<FragmentAutoStartupBinding>(), ISeekHe
         }
     }
 
-    private var mCanBack = false
-    private var mLastBackTs = 0L
+    private val timerBackCallback = object : OnBackPressedCallback(false) {
+        private var lastBack = -5000L
 
-    override val customBackAction: (() -> Boolean)
-        get() = {
-            mCanBack = true
-            if (mLastBackTs < System.currentTimeMillis() - 5000) {
-                mLastBackTs = System.currentTimeMillis()
-                mCanBack = false
-            }
-            if (mCanBack || targetTimeMillis == -1L) {
-                true
+        override fun handleOnBackPressed() {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastBack <= 5000L) {
+                isEnabled = false
+                requireActivity().onBackPressedDispatcher.onBackPressed()
             } else {
+                lastBack = now
                 MyToastUtil.toastOnBottom("再次点击返回才能退出，且定时失效。")
-                false
             }
         }
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, timerBackCallback)
+    }
 }

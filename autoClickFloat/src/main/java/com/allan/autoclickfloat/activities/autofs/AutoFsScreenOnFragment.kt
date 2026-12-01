@@ -1,5 +1,11 @@
 package com.allan.autoclickfloat.activities.autofs
 
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
+import com.au.module_android.utils.myShowSystemUI
+import com.au.module_androidui.ui.finishPage
 import android.app.KeyguardManager
 import android.content.Context
 import android.net.ConnectivityManager
@@ -19,6 +25,7 @@ import com.au.module_android.utils.myHideSystemUI
 import com.au.module_androidui.ui.startOutActivity
 
 class AutoFsScreenOnFragment : BindingFragment<FragmentFsScreenOnBinding>() {
+    private var leaveOnResume = false
     private var jump = true
 
     private val launchTargetPkg = "com.ss.android.lark"
@@ -60,9 +67,10 @@ class AutoFsScreenOnFragment : BindingFragment<FragmentFsScreenOnBinding>() {
         AutoFsObj.checkAndStartNextAlarm(activity)
 
         logd { "delay do launch jump=$jump, " + isNetworkAvailable(activity) }
-        Globals.mainHandler.postDelayed({
-            delayWork()
-        }, 8 * 1000)
+        viewLifecycleOwner.lifecycleScope.launch {
+            delay(8000.milliseconds)
+            if (isResumed) delayWork()
+        }
     }
 
     private fun delayWork() {
@@ -79,16 +87,27 @@ class AutoFsScreenOnFragment : BindingFragment<FragmentFsScreenOnBinding>() {
             }
         }
 
-        activity?.finish()
+        finishPage()
+    }
+
+    override fun onDestroyView() {
+        requireActivity().apply {
+            setShowWhenLocked(false)
+            setTurnScreenOn(false)
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            myShowSystemUI()
+        }
+        super.onDestroyView()
     }
 
     override fun onStop() {
         super.onStop()
-        requireActivity().finish()
+        if (!requireActivity().isChangingConfigurations) leaveOnResume = !finishPage()
     }
 
     override fun onResume() {
         super.onResume()
+        if (leaveOnResume && finishPage()) return
         val ac = requireActivity()
         val km = ac.getSystemService(Context.KEYGUARD_SERVICE) as (KeyguardManager)
         km.requestDismissKeyguard(ac, object : KeyguardManager.KeyguardDismissCallback() {

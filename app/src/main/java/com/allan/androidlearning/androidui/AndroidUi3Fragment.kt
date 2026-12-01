@@ -1,5 +1,6 @@
 package com.allan.androidlearning.androidui
 
+import androidx.navigation.fragment.findNavController
 import android.content.Context
 import android.os.Bundle
 import android.view.View
@@ -8,7 +9,6 @@ import com.allan.androidlearning.databinding.FragmentAndroidUi3Binding
 import com.au.module_android.Globals
 import com.au.module_android.click.onClick
 import com.au.module_androidui.fontutil.getOrCreateFontFace
-import com.au.module_androidui.ui.FragmentShellActivity
 import com.au.module_androidui.ui.bindings.BindingFragment
 import com.au.module_android.utils.asOrNull
 import com.au.module_android.utils.dp
@@ -39,13 +39,13 @@ class AndroidUi3Fragment : BindingFragment<FragmentAndroidUi3Binding>() {
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {
         binding.gotoEditBtn.onClick {
-            FragmentShellActivity.start(requireContext(), AndroidUiEditFragment::class.java)
+            findNavController().navigate(com.allan.androidlearning.R.id.androidUiEditFragment)
         }
         binding.gotoEdit2Btn.onClick {
-            FragmentShellActivity.start(requireContext(), AndroidUiEdit2Fragment::class.java)
+            findNavController().navigate(com.allan.androidlearning.R.id.androidUiEdit2Fragment)
         }
         binding.gotoEdit3Btn.onClick {
-            FragmentShellActivity.start(requireContext(), AndroidUiEdit3Fragment::class.java)
+            findNavController().navigate(com.allan.androidlearning.R.id.androidUiEdit3Fragment)
         }
 
         val timeHour = time / 3600

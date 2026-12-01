@@ -3,7 +3,7 @@ package com.allan.mydroid.views.receiver
 import android.os.Bundle
 import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
-import androidx.navigation.NavOptions
+import com.allan.mydroid.openSendSelector
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -11,7 +11,6 @@ import com.allan.mydroid.R
 import com.allan.mydroid.databinding.FragmentMyDroidReceiveListBinding
 import com.allan.mydroid.repository.GlobalFileListRepoObj
 import com.allan.mydroid.state.GlobalReceiverFlowsObj
-import com.allan.mydroid.views.send.SendListSelectorFragment
 import com.au.module_android.Globals
 import com.au.module_android.simpleflow.collectStatusState
 import com.au.module_android.utils.dp
@@ -24,8 +23,6 @@ import org.koin.android.ext.android.inject
 import com.au.module_androidui.R as AndroidUiR
 
 class ReceiveFromH5FileListFragment : BindingFragment<FragmentMyDroidReceiveListBinding>() {
-    override var customBackActionEnable = false
-
     private val receiverFlowsObj: GlobalReceiverFlowsObj by inject()
     private val fileListRepository: GlobalFileListRepoObj by inject()
     private val mViewModel: ReceiveFromH5ViewModel by viewModels(ownerProducer = { requireParentFragment() })
@@ -53,21 +50,7 @@ class ReceiveFromH5FileListFragment : BindingFragment<FragmentMyDroidReceiveList
     }
 
     val importSendCallback:()->Unit = {
-        val navController = findNavController()
-        navController.popBackStack(R.id.myDroidAllFragment, false)
-        navController.navigate(
-            R.id.sendListSelectorFragment,
-            Bundle().apply {
-                putBoolean(SendListSelectorFragment.KEY_AUTO_ENTER_SEND_VIEW, true)
-            },
-            NavOptions.Builder()
-                .setLaunchSingleTop(true)
-                .setEnterAnim(com.au.module_androidui.R.anim.activity_open_enter)
-                .setExitAnim(com.au.module_androidui.R.anim.activity_open_exit)
-                .setPopEnterAnim(com.au.module_androidui.R.anim.activity_close_enter)
-                .setPopExitAnim(com.au.module_androidui.R.anim.activity_close_exit)
-                .build(),
-        )
+        findNavController().openSendSelector()
     }
 
     val refreshFileListCallback = {

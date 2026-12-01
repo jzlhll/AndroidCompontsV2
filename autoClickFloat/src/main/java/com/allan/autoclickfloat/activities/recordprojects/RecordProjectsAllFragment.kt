@@ -1,5 +1,6 @@
 package com.allan.autoclickfloat.activities.recordprojects
 
+import androidx.navigation.fragment.findNavController
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
@@ -18,10 +19,13 @@ import com.au.module_android.utils.visibleOrGone
  */
 class RecordProjectsAllFragment : BindingFragment<RecordProjectsAllFragmentBinding>() {
     private val adapter = RecordProjectsAllAdapter {
-        RecordOneProjectFragment.startAsEdit(requireActivity(), it.project.projectName, it.project.projectId)
+        findNavController().navigate(com.allan.autoclickfloat.R.id.recordOneProjectFragment, Bundle().apply {
+            putString("projectName", it.project.projectName)
+            putInt("projectId", it.project.projectId)
+        })
     }
 
-    private val viewModel by lazy { ViewModelProvider(requireActivity())[RecordProjectsAllViewModel::class.java] }
+    private val viewModel by lazy { ViewModelProvider(this)[RecordProjectsAllViewModel::class.java] }
 
     private var isSelectedRemove = false
     private val redColorList by unsafeLazy {
@@ -53,7 +57,7 @@ class RecordProjectsAllFragment : BindingFragment<RecordProjectsAllFragmentBindi
         }
 
         binding.addMenuBtn.onClick {
-            RecordOneProjectFragment.startAsAdd(requireActivity())
+            findNavController().navigate(com.allan.autoclickfloat.R.id.recordOneProjectFragment, Bundle().apply { putBoolean("isAddMode", true) })
         }
 
         binding.rcv.adapter = adapter
@@ -62,8 +66,9 @@ class RecordProjectsAllFragment : BindingFragment<RecordProjectsAllFragmentBindi
 
         viewModel.allProjectsData.observe(viewLifecycleOwner) { list->
             if (list.isEmpty()) {
-                requireActivity().finish()
-                RecordOneProjectFragment.startAsAdd(requireActivity())
+                findNavController().navigate(com.allan.autoclickfloat.R.id.recordOneProjectFragment,
+                    Bundle().apply { putBoolean("isAddMode", true) },
+                    androidx.navigation.NavOptions.Builder().setPopUpTo(com.allan.autoclickfloat.R.id.recordProjectsAllFragment, true).build())
             } else {
                 val mapList = list.map { RecordProjectsItemInfo(false, it) }
                 adapter.submitList(mapList, false)

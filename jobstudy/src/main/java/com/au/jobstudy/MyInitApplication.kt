@@ -20,8 +20,6 @@ import com.au.jobstudy.words.data.WordsRepositoryImpl
 import com.au.jobstudy.words.domain.IImportExcelRepository
 import com.au.jobstudy.words.domain.IWordRepository
 import com.au.jobstudy.words.ui.CheckViewModel
-import com.au.jobstudy.words.ui.EnglishCheckFragment
-import com.au.jobstudy.words.ui.ExcelLoadingFragment
 import com.au.jobstudy.words.ui.LoadingTest
 import com.au.jobstudy.words.ui.LoadingViewModel
 import com.au.jobstudy.words.usecase.LoadingUseCase
@@ -30,7 +28,6 @@ import com.au.module_android.init.GlobalBackgroundCallback
 import com.au.module_android.log.logd
 import com.au.module_android.utils.launchOnThread
 import com.au.module_androidui.InitApplication
-import com.au.module_androidui.ui.base.AbsFragment
 import com.au.module_cached.AppDataStore
 import com.au.module_okhttp.OkhttpGlobal
 import com.au.module_okhttp.beans.OkhttpInitParams
@@ -43,7 +40,6 @@ import org.koin.core.context.GlobalContext.startKoin
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
-import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
@@ -125,12 +121,6 @@ class MyInitApplication : InitApplication() {
 
         val uiModule = module {
             //UI层
-            factory<AbsFragment>(named(UiNames.ENGLISH_CHECK)) {
-                EnglishCheckFragment(get())
-            }
-            factory<AbsFragment>(named(UiNames.EXCEL_LOADING)) {
-                ExcelLoadingFragment()
-            }
 
             factoryOf(::ImportExcelRepositoryImpl) bind IImportExcelRepository::class
             factoryOf(::WordsRepositoryImpl) bind IWordRepository::class

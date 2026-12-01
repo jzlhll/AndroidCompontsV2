@@ -173,14 +173,18 @@ class GlobalShareInRepoObj(
         }
     }
 
+    suspend fun hasImportBatch(batchId: String): Boolean = withIOThread {
+        mutex.withLock { loadSendUriMap().values.any { it.importBatchId == batchId } }
+    }
+
     suspend fun addShareInUris(
         uris: List<Uri>,
         from: String,
         needPermission: Boolean = from == FROM_PICKER && PICKER_NEED_PERMISSION,
+        batchId: String = UUID.randomUUID().toString(),
     ): List<String> = withIOThread {
         mutex.withLock {
             val next = HashMap(loadSendUriMap())
-            val batchId = UUID.randomUUID().toString()
             val importedAt = System.currentTimeMillis()
             val copiedFiles = mutableListOf<File>()
             val selected = uris.distinct()

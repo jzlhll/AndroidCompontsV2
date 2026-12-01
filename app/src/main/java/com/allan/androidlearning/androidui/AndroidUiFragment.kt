@@ -1,11 +1,9 @@
 package com.allan.androidlearning.androidui
 
 import android.os.Bundle
-import android.view.View
 import com.allan.androidlearning.R
 import com.allan.androidlearning.databinding.FragmentAndroidUiBinding
 import com.allan.classnameanno.EntryFrgName
-import com.au.module_androidui.ui.ToolbarMenuManager
 import com.au.module_nested.viewpager2.simplePagerAdapter
 import com.au.module_androidui.ui.bindings.BindingFragment
 
@@ -16,7 +14,6 @@ import com.au.module_androidui.ui.bindings.BindingFragment
  */
 @EntryFrgName()
 class AndroidUiFragment : BindingFragment<FragmentAndroidUiBinding>() {
-    private var toolbarMenuManager: ToolbarMenuManager? = null
 
     private val pages = listOf(
         Pair("CustomView", AndroidUi4Fragment::class.java),
@@ -26,8 +23,7 @@ class AndroidUiFragment : BindingFragment<FragmentAndroidUiBinding>() {
     )
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {
-        toolbarMenuManager = ToolbarMenuManager(this, binding.toolbar, menuXml = R.menu.skip_menu) {
-        }
+        binding.toolbar.inflateMenu(R.menu.skip_menu)
 
         //不经过post 有毛用 binding.viewPager.overScrollNever()
         binding.viewPager.simplePagerAdapter(this, pages) { _, pair ->
@@ -35,10 +31,5 @@ class AndroidUiFragment : BindingFragment<FragmentAndroidUiBinding>() {
         }
 
         binding.tabLayout.initAttachToViewPage2AsCustomFontText(binding.viewPager, pages)
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        toolbarMenuManager?.showMenu()
     }
 }

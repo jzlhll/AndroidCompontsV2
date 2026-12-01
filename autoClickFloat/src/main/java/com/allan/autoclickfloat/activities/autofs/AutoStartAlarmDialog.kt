@@ -8,7 +8,6 @@ import com.allan.autoclickfloat.databinding.FragmentAutoStartupNewAddBinding
 import com.au.module_android.Globals
 import com.au.module_android.click.onClick
 import com.au.module_androidui.fontutil.getOrCreateFontFace
-import com.au.module_androidui.ui.FragmentShellActivity
 import com.au.module_androidui.ui.base.IBaseDialog
 import com.au.module_androidui.ui.base.findDialog
 import com.au.module_androidui.ui.bindings.BindingFragment
@@ -34,8 +33,8 @@ class AutoStartAlarmDialog : BindingFragment<FragmentAutoStartupNewAddBinding>()
             })
         }
 
-        fun edit(ac:FragmentShellActivity, autoFsId:String) {
-            FragmentBottomSheetDialog.show<AutoStartAlarmDialog>(ac.supportFragmentManager, Bundle().apply {
+        fun edit(fragment: AutoStartAlarmFragment, autoFsId:String) {
+            FragmentBottomSheetDialog.show<AutoStartAlarmDialog>(fragment.childFragmentManager, Bundle().apply {
                 putString("editAutoFsId", autoFsId)
                 putBoolean("isEditMode", true)
             })

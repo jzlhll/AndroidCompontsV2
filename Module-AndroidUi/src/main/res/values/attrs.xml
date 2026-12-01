@@ -331,11 +331,6 @@
         <attr name="shadowSpread" />
     </declare-styleable>
 
-    <declare-styleable name="YourToolbar">
-        <attr name="toolbarLayout" format="reference" />
-        <attr name="toolbarLayoutDefault" format="boolean" />
-        <attr name="toolbarNormalTitle" format="string" />
-    </declare-styleable>
 
     <!-- 固定高度ImageView的自定义属性 -->
     <declare-styleable name="FixedHeightImageView">

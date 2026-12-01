@@ -1,13 +1,13 @@
 package com.au.module_imagecompressed
 
-import android.content.Context
-import android.content.Intent
+import androidx.activity.addCallback
+import com.au.module_androidui.ui.completeFlow
+import com.au.module_androidui.ui.startFlow
+import androidx.fragment.app.Fragment
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.RelativeLayout
-import androidx.activity.result.ActivityResult
-import androidx.activity.result.ActivityResultCallback
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -18,10 +18,8 @@ import com.au.module_android.log.logd
 import com.au.module_android.utils.getScreenFullSize
 import com.au.module_android.utils.gone
 import com.au.module_android.utils.visible
-import com.au.module_androidui.ui.FragmentShellActivity
 import com.au.module_androidui.ui.bindings.BindingFragment
 import com.au.module_imagecompressed.databinding.CropCircleLayoutBinding
-import com.au.module_simplepermission.activity.ActivityForResult
 import com.yalantis.ucrop.UCrop
 import com.yalantis.ucrop.UCrop.EXTRA_OUTPUT_URI
 import com.yalantis.ucrop.UCropFragment
@@ -40,30 +38,19 @@ class CropCircleImageFragment : BindingFragment<CropCircleLayoutBinding>(), UCro
         const val RESULT_OK = 0
         const val RESULT_ERROR = -1
 
-        fun startCropForResult(
-            context: Context,
-            activityResult: ActivityForResult,
-            srcUri: Uri,
-            activityResultCallback: ActivityResultCallback<ActivityResult>
-        ) {
-            // 1、构造可用的裁剪数据源
-            val bundle = Bundle().apply {
-                this.putString("srcUri", srcUri.toString())
-            }
-
-            FragmentShellActivity.start(context,
-                CropCircleImageFragment::class.java,
-                arguments = bundle,
-                activityResult = activityResult,
-                activityResultCallback = activityResultCallback)
+        fun startCropForResult(caller: Fragment, srcUri: Uri, resultKey: String) {
+            caller.startFlow(R.id.cropCircleFlow, resultKey, Bundle().apply {
+                putString("srcUri", srcUri.toString())
+            })
         }
     }
 
     private var uCropFragment:UCropFragment? = null
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) { cancelCrop() }
         binding.back.onClick {
-            requireActivity().finishAfterTransition()
+            cancelCrop()
         }
         binding.saveBtn.onClick {
             uCropFragment?.cropAndSaveImage()
@@ -157,16 +144,18 @@ class CropCircleImageFragment : BindingFragment<CropCircleLayoutBinding>(), UCro
         logd { "loading progress $showLoader" }
     }
 
+    private fun cancelCrop() {
+        completeFlow(Bundle().apply { putInt("resultCode", android.app.Activity.RESULT_CANCELED) })
+    }
+
     override fun onCropFinish(result: UCropFragment.UCropResult) {
         if (view == null || !viewLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED)) return
         val host = activity ?: return
         if (host.isFinishing || host.isDestroyed) return
         logd { "on crop finish ${result.mResultCode} ${result.mResultData}" }
-        if (result.mResultCode == UCrop.RESULT_ERROR) {
-            host.setResult(RESULT_ERROR, Intent())
-        } else {
-            host.setResult(RESULT_OK, result.mResultData)
-        }
-        host.finishAfterTransition()
+        completeFlow(Bundle().apply {
+            putInt("resultCode", if (result.mResultCode == UCrop.RESULT_ERROR) RESULT_ERROR else RESULT_OK)
+            putAll(result.mResultData?.extras ?: Bundle.EMPTY)
+        })
     }
 }

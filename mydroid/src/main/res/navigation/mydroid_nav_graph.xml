@@ -102,4 +102,5 @@
             android:defaultValue="0"
             app:argType="integer" />
     </fragment>
+    <include app:graph="@navigation/log_navigation" />
 </navigation>

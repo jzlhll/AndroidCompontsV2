@@ -5,7 +5,6 @@ import android.view.WindowManager
 import com.allan.androidlearning.databinding.FragmentAndroidUiEdit3Binding
 import com.au.module_android.utils.immersive
 import com.au.module_androidui.ui.bindings.BindingFragment
-import com.au.module_androidui.ui.views.YourToolbarInfo
 import com.au.module_androidui.widget.CustomTextInputLayout
 
 /**
@@ -27,6 +26,8 @@ class AndroidUiEdit3Fragment : BindingFragment<FragmentAndroidUiEdit3Binding>() 
     }
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {
+        binding.pageToolbar.title = "Edit3"
+        binding.pageToolbar.setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
         binding.inputLayoutEmail.checkInputFun = {
             CustomTextInputLayout.matcherEmail(it)
         }
@@ -49,7 +50,4 @@ class AndroidUiEdit3Fragment : BindingFragment<FragmentAndroidUiEdit3Binding>() 
         }
     }
 
-    override fun toolbarInfo(): YourToolbarInfo? {
-        return YourToolbarInfo.Defaults("Edit3")
-    }
 }

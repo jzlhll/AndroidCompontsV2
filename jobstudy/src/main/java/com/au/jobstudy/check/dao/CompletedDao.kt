@@ -8,6 +8,9 @@ import com.au.jobstudy.check.bean.CompletedEntity
 
 @Dao
 interface CompletedDao {
+    @Query("SELECT * FROM completed WHERE id = :id")
+    suspend fun findCompleted(id: Long): CompletedEntity?
+
     @Insert
     fun insert(bean: CompletedEntity)
     @Update

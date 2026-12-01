@@ -44,6 +44,8 @@ androidComponents {
 }
 
 dependencies {
+    api libs.androidx.appcompat
+    api libs.androidx.navigation.fragment.ktx
     implementation(project(":Module-AndroidCommon"))
     implementation(project(":Module-AuSimplePermission"))
     implementation project(":Module-AndroidColor")

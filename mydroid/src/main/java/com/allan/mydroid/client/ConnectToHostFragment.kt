@@ -1,5 +1,8 @@
 package com.allan.mydroid.client
 
+import com.au.module_androidui.ui.finishPage
+import androidx.activity.compose.BackHandler
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
@@ -23,7 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.navigation.fragment.findNavController
 import com.allan.mydroid.R
 import com.allan.mydroid.api.MyDroidMode
 import com.allan.mydroid.client.chat.ConnectToHostChatScreen
@@ -67,15 +69,6 @@ class ConnectToHostFragment : ComposeViewFragment() {
     private var leaving by mutableStateOf(false)
     private var chatSettingsState by mutableStateOf(ChatSettingsState.Closed)
     private var lastActivity = SystemClock.elapsedRealtime()
-
-    override val customBackAction: () -> Boolean = {
-        if (chatSettingsState == ChatSettingsState.Open) {
-            closeChatSettings()
-        } else if (chatSettingsState == ChatSettingsState.Closed && !leaving) {
-            if (hasTransfer()) showExit = true else findNavController().popBackStack()
-        }
-        false
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -128,6 +121,18 @@ class ConnectToHostFragment : ComposeViewFragment() {
 
     @Composable
     override fun ScreenContent() {
+        val busy = when (endpoint.mode) {
+            MyDroidMode.Receiver -> sendModel.uiState.collectAsStateWithLifecycle().value.busy
+            MyDroidMode.Send -> receiveModel.uiState.collectAsStateWithLifecycle().value.downloadTasks.any { it.active }
+            else -> false
+        }
+        BackHandler(enabled = chatSettingsState != ChatSettingsState.Closed || busy || leaving) {
+            when (chatSettingsState) {
+                ChatSettingsState.Open -> closeChatSettings()
+                ChatSettingsState.Closed -> if (!leaving && busy) showExit = true
+                ChatSettingsState.Closing -> Unit
+            }
+        }
         TransferTheme {
             Box(Modifier.fillMaxSize().background(ComposeColors.BackgroundBg).pointerInteropFilter {
                 lastActivity = SystemClock.elapsedRealtime()
@@ -139,7 +144,7 @@ class ConnectToHostFragment : ComposeViewFragment() {
                     MyDroidMode.TextChat -> ChatContent()
                     MyDroidMode.InstallApk,
                     MyDroidMode.None -> TransferMessageDialog(stringResource(R.string.connect_to_host_mode_none)) {
-                        findNavController().popBackStack()
+                        finishPage()
                     }
                 }
             }
@@ -158,7 +163,7 @@ class ConnectToHostFragment : ComposeViewFragment() {
                         leaving = true
                         viewLifecycleOwner.lifecycleScope.launch {
                             if (upload) sendModel.stopAndAwait()
-                            findNavController().popBackStack()
+                            finishPage()
                         }
                     }) { Text(stringResource(R.string.transfer_back), style = ComposeTypography.Font14sp, color = LocalContentColor.current) } },
                     dismissButton = { TextButton(enabled = !leaving, onClick = {

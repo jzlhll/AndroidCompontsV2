@@ -11,8 +11,6 @@ import android.os.Looper
 import android.os.Process
 import android.text.Html
 import android.text.TextUtils
-import androidx.fragment.app.FragmentActivity
-import androidx.lifecycle.Lifecycle
 import com.au.module_android.BuildConfig
 import com.au.module_android.Globals
 import com.au.module_android.log.FileLog
@@ -111,12 +109,6 @@ object UncaughtExceptionHandlerObj : Thread.UncaughtExceptionHandler {
 
     private fun crashAction(t: Thread, e: Throwable) {
         logd { "crash action $e" }
-        Globals.activityList.forEach {
-            if(it is FragmentActivity && it.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-                it.finish()
-            }
-        }
-
         if (BuildConfig.DEBUG) {
             loge(TAG) { "startCrashActivity crash activity..." }
             startCrashActivity(Globals.app, t, e)

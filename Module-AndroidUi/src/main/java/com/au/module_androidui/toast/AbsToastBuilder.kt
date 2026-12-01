@@ -4,9 +4,8 @@ import android.app.Activity
 import android.text.Spanned
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
-import com.au.module_android.Globals
+import com.au.module_android.CommonInitApplication
 import com.au.module_android.utils.asOrNull
-import com.au.module_androidui.ui.FragmentShellActivity
 import com.au.module_androidui.ui.base.IBaseDialog
 import com.au.module_androidui.ui.base.findDialog
 
@@ -52,7 +51,9 @@ abstract class AbsToastBuilder<T>{
      * 其一：从最顶中调用
      */
     fun setOnTop() : T {
-        decorViewProvider = { Globals.activityList.lastOrNull()?.window?.decorView.asOrNull() }
+        decorViewProvider = {
+            CommonInitApplication.foregroundActivity?.window?.peekDecorView() as? ViewGroup
+        }
         return this as T
     }
 
@@ -62,15 +63,6 @@ abstract class AbsToastBuilder<T>{
     fun setOnTopLater(laterTs:Long = 1500) : T {
         mLaterTs = laterTs
         return setOnTop()
-    }
-
-    fun setOnActivityByFragClass(clz : Class<*>): T {
-        decorViewProvider = {
-            Globals.activityList.firstOrNull {
-                it is FragmentShellActivity && it.fragmentClass == clz
-            }?.window?.decorView.asOrNull()
-        }
-        return this as T
     }
 
     fun setSpanned(spanned: Spanned) : T {

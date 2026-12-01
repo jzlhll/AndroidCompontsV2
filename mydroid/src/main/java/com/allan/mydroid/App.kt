@@ -18,7 +18,6 @@ import com.allan.mydroid.repository.GlobalFileListRepoObj
 import com.allan.mydroid.repository.ExportHistoryRepository
 import com.allan.mydroid.repository.UriPermissionChecker
 import com.allan.mydroid.repository.GlobalShareInRepoObj
-import com.au.logsystem.DefaultActivitiesFollowCallback
 import com.au.module_android.Globals
 import com.au.module_android.log.logEx
 import com.au.module_android.log.loge
@@ -37,6 +36,7 @@ import okhttp3.ConnectionPool
 import okhttp3.logging.HttpLoggingInterceptor
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.binds
@@ -113,6 +113,7 @@ class App : InitApplication() {
             factoryOf(::ExportHistoryRepository)
             factoryOf(::UriPermissionChecker)
             singleOf(::GlobalShareInRepoObj)
+            viewModel { ShareImportViewModel(get(), get()) }
 
             singleOf(::GlobalNetworkMonitorObj)
             singleOf(::GlobalDroidServerObj) binds arrayOf(IDroidServerAliveTrigger::class)
@@ -129,8 +130,6 @@ class App : InitApplication() {
             androidContext(this@App)
         }
 
-        //日志按钮显示监听
-        registerActivityLifecycleCallbacks(DefaultActivitiesFollowCallback())
 
         //一上来直接强制移除所有临时import的文件。
         Globals.mainScope.launchOnIOThread {

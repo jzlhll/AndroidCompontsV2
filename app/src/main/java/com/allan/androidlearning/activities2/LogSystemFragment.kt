@@ -1,5 +1,6 @@
 package com.allan.androidlearning.activities2
 
+import androidx.navigation.fragment.findNavController
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -9,7 +10,6 @@ import android.widget.FrameLayout
 import com.allan.classnameanno.EntryFrgName
 import com.au.logsystem.LogSystemFragment
 import com.au.module_android.click.onClick
-import com.au.module_androidui.ui.FragmentShellActivity
 import com.au.module_androidui.ui.views.ViewFragment
 import com.au.module_android.utils.dp
 import com.au.module_androidui.widget.CustomButton
@@ -30,7 +30,7 @@ class LogSystemFragment : ViewFragment() {
                 }
                 // it.setBackgroundResource(com.au.module_androidcolor.R.drawable.corner_btn_primary)
                 it.onClick {
-                    FragmentShellActivity.start(requireActivity(), LogSystemFragment::class.java)
+                    findNavController().navigate(com.au.logsystem.R.id.logFlow)
                 }
             })
         }

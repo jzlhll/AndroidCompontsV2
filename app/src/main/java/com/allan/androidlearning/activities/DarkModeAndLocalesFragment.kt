@@ -16,13 +16,13 @@ import com.au.module_android.openApplicationLanguageSettings
 import com.au.module_android.setAppNightMode
 import com.au.module_android.supportedAppLocales
 import com.au.module_androidui.ui.bindings.BindingFragment
-import com.au.module_androidui.ui.views.YourToolbarInfo
 
 @EntryFrgName(customName = "GenerateSetting")
 class DarkModeAndLocalesFragment : BindingFragment<FragmentDarkModeSettingBinding>() {
-    override fun toolbarInfo(): YourToolbarInfo = YourToolbarInfo.Defaults(getString(R.string.settings))
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {
+        binding.pageToolbar.title = getString(R.string.settings)
+        binding.pageToolbar.setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
         binding.languageBtn.onClick {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 if (!requireContext().openApplicationLanguageSettings()) {

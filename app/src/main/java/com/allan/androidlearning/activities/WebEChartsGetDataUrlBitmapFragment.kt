@@ -15,7 +15,6 @@ import com.allan.androidlearning.databinding.ActivityEchartsBinding
 import com.allan.androidlearning.recordview.ContinuousBitmapRecorderManager
 import com.au.module_android.Globals
 import com.au.module_androidui.ui.bindings.BindingFragment
-import com.au.module_androidui.ui.views.YourToolbarInfo
 import com.au.module_android.utils.UnzipHelper
 import com.au.module_android.utils.asOrNull
 import com.au.module_android.utils.ignoreError
@@ -68,12 +67,12 @@ class WebEChartsGetDataUrlBitmapFragment : BindingFragment<ActivityEchartsBindin
     private val customBase64PrefixLength = "echartImage:".length + "data:image/png;base64,".length
     private var imagePrintCount = 0
 
-    override fun toolbarInfo(): YourToolbarInfo {
-        return YourToolbarInfo.Defaults("Demo View Record by Echarts Images")
-    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        binding.toolBar.setNavigationIcon(com.au.module_androidcolor.R.drawable.icon_back)
+        binding.toolBar.title = "Demo View Record by Echarts Images"
+        binding.toolBar.setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
         ignoreError {
         Globals.goodCacheDir.listFiles()?.forEach {
             if (it.isFile && it.name.startsWith("video_")) {

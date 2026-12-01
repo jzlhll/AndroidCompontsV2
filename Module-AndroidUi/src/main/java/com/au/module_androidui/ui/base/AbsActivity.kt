@@ -1,8 +1,6 @@
 package com.au.module_androidui.ui.base
 
-import android.os.Build
 import android.os.Bundle
-import android.os.PersistableBundle
 import android.view.MotionEvent
 import android.view.View
 import android.widget.EditText
@@ -12,41 +10,14 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.doOnAttach
 import com.au.module_android.screenadapter.ToutiaoScreenAdapter
 import com.au.module_android.utils.*
-import com.au.module_androidui.ui.KEY_ENTER_ANIM
-import com.au.module_androidui.ui.KEY_EXIT_ANIM
 import com.au.module_androidui.ui.applyWindowInsets
 
-@Deprecated(" 基础框架的一环，请使用BindingActivity或者ViewActivity")
 open class AbsActivity : AppCompatActivity(), IFullWindow {
-    protected open val isNotCacheFragment = true //不进行自动保存Fragment用于恢复。
-
-    /**
-     * 给出额外信息的空间1
-     */
-    var object1:Any? = null
-    /**
-     * 给出额外信息的空间2
-     */
-    var object2:Any? = null
-    /**
-     * 给出额外信息的空间3
-     */
-    var object3:Any? = null
-
-    private val enterAnim by unsafeLazy { intent.getIntExtra(KEY_ENTER_ANIM, 0) }
-    private val exitAnim by unsafeLazy { intent.getIntExtra(KEY_EXIT_ANIM, 0) }
-
     @CallSuper
     override fun onCreate(savedInstanceState: Bundle?) {
         ToutiaoScreenAdapter.attach(this)
         enableEdgeToEdgeFix()
         super.onCreate(savedInstanceState)
-
-        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.TIRAMISU) {
-            //todo check
-            if(enterAnim != 0) overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, enterAnim, 0)
-            if(exitAnim != 0) overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, exitAnim)
-        }
 
         installWindowInsetsListener()
     }
@@ -105,32 +76,7 @@ open class AbsActivity : AppCompatActivity(), IFullWindow {
         return false
     }
 
-    override fun onSaveInstanceState(outState: Bundle, outPersistentState: PersistableBundle) {
-        super.onSaveInstanceState(outState, outPersistentState)
-        if(isNotCacheFragment) removeCachedFragments(outState)
-    }
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        if(isNotCacheFragment) removeCachedFragments(outState)
-    }
-
-    private fun removeCachedFragments(outState: Bundle) {
-        //清空保存Fragment的状态数据
-        outState.getBundle("androidx.lifecycle.BundlableSavedStateRegistry.key")?.let {
-            it.remove("android:support:fragments")
-            it.remove("android:fragments")
-        }
-    }
-
     open fun isAutoHideIme() = false
-
-    override fun finish() {
-        super.finish()
-        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.TIRAMISU) {
-            //todo check
-            if(exitAnim != 0) overridePendingTransition(0, exitAnim)
-        }
-    }
 
     ///////尺寸静态变量
     private var _bottomMargin = 0

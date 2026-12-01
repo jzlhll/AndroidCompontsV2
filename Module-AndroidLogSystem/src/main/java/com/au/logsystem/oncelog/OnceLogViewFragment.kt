@@ -1,6 +1,5 @@
 package com.au.logsystem.oncelog
 
-import android.content.Context
 import android.os.Bundle
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
@@ -17,7 +16,6 @@ import com.au.module_android.utils.myHideSystemUI
 import com.au.module_android.utils.myShowSystemUI
 import com.au.module_android.utils.serializableCompat
 import com.au.module_android.utils.unsafeLazy
-import com.au.module_androidui.ui.FragmentShellActivity
 import com.au.module_androidui.ui.base.ImmersiveMode
 import com.au.module_androidui.ui.bindings.BindingFragment
 import com.au.module_gson.mmkv.MMKVGsonCache
@@ -25,15 +23,6 @@ import java.io.File
 
 class OnceLogViewFragment : BindingFragment<FragmentLogViewBinding>() {
     companion object {
-        fun show(context: Context, file: File) {
-            FragmentShellActivity.start(
-                context,
-                OnceLogViewFragment::class.java,
-                Bundle().apply {
-                    putSerializable("file", file)
-                })
-        }
-
         private const val TAG_FULL_SCREEN = "tag_fullScreen"
         private const val TAG_THREAD_PROCESS = "tag_threadProcess"
         private const val TAG_LEVEL = "tag_threadProcess"
@@ -77,6 +66,11 @@ class OnceLogViewFragment : BindingFragment<FragmentLogViewBinding>() {
     override fun onDestroy() {
         super.onDestroy()
         FileLog.ignoreWrite = false
+    }
+
+    override fun onDestroyView() {
+        requireActivity().myShowSystemUI()
+        super.onDestroyView()
     }
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {

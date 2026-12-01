@@ -1,5 +1,6 @@
 package com.au.jobstudy
 
+import androidx.navigation.fragment.findNavController
 import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
 import com.au.jobstudy.check.NameList
@@ -8,11 +9,8 @@ import com.au.jobstudy.databinding.FragmentMainHomeBinding
 import com.au.jobstudy.utils.ISingleDayer
 import com.au.jobstudy.utils.WeekDateUtil
 import com.au.jobstudy.utils.WeekDateUtil.currentTimeToHelloGood
-import com.au.jobstudy.words.ui.EnglishCheckFragment
 import com.au.module_android.click.onClick
-import com.au.module_androidui.ui.FragmentShellActivity
 import com.au.module_androidui.ui.bindings.BindingFragment
-import com.au.module_androidui.ui.namedLaunch
 import com.au.module_android.utils.launchOnThread
 import org.koin.android.ext.android.inject
 
@@ -30,10 +28,10 @@ class MainHomeFragment : BindingFragment<FragmentMainHomeBinding>() {
             
             if (isExcelDataImported) {
                 // 如果已经导入，直接跳转到单词检查页面
-                EnglishCheckFragment.start(requireActivity(), 0, 100)
+                findNavController().navigate(R.id.englishCheckFragment)
             } else {
                 // 如果未导入，先跳转到加载页面进行导入
-                UiNames.EXCEL_LOADING.namedLaunch(requireActivity())
+                findNavController().navigate(R.id.excelLoadingFragment)
             }
         }
         lifecycleScope.launchOnThread {

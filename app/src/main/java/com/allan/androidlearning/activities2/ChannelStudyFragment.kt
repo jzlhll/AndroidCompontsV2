@@ -4,37 +4,26 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import com.allan.classnameanno.EntryFrgName
 import com.au.module_android.log.logd
 import com.au.module_android.log.logt
-import com.au.module_androidui.ui.views.ViewToolbarFragment
-import com.au.module_androidui.ui.views.YourToolbarInfo
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import com.au.module_androidui.ui.views.ViewFragment
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @EntryFrgName()
-class ChannelStudyFragment : ViewToolbarFragment() {
+class ChannelStudyFragment : ViewFragment() {
     private val mViewModel by viewModels<ChannelExampleViewModel>()
 
-    override fun toolbarInfo(): YourToolbarInfo? {
-        return YourToolbarInfo.Defaults("ChannelStudy")
-    }
 
     override fun onUiCreateView(
         inflater: LayoutInflater,
@@ -43,7 +32,14 @@ class ChannelStudyFragment : ViewToolbarFragment() {
     ): View {
         logd { "ChannelStudyFragment on create" }
         initChannelExamples()
-        return LinearLayout(inflater.context)
+        return android.widget.FrameLayout(inflater.context).apply {
+            val toolbar = com.google.android.material.appbar.MaterialToolbar(context).apply {
+                title = "ChannelStudy"
+                setNavigationIcon(com.au.module_androidcolor.R.drawable.icon_back)
+                setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
+            }
+            addView(toolbar, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
     }
 
     private fun initChannelExamples() {

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/agit_navigation"
+    app:startDestination="@id/homePage">
+    <fragment android:id="@+id/homePage" android:name="com.au.agit.ui.AGitPageFragment" />
+    <fragment android:id="@+id/repositoryPage" android:name="com.au.agit.ui.AGitPageFragment" />
+    <fragment android:id="@+id/commitPage" android:name="com.au.agit.ui.AGitPageFragment" />
+    <fragment android:id="@+id/diffPage" android:name="com.au.agit.ui.AGitPageFragment" />
+    <fragment android:id="@+id/tokenPage" android:name="com.au.agit.ui.AGitPageFragment" />
+    <fragment android:id="@+id/clonePage" android:name="com.au.agit.ui.AGitPageFragment" />
+    <fragment android:id="@+id/authorPage" android:name="com.au.agit.ui.AGitPageFragment" />
+    <fragment android:id="@+id/logsPage" android:name="com.au.agit.ui.AGitPageFragment" />
+    <fragment android:id="@+id/settingsPage" android:name="com.au.agit.ui.AGitPageFragment" />
+    <fragment android:id="@+id/languagePage" android:name="com.au.agit.ui.AGitPageFragment" />
+    <fragment android:id="@+id/logFilePage" android:name="com.au.agit.ui.AGitPageFragment" />
+    <fragment android:id="@+id/themePage" android:name="com.au.agit.ui.AGitPageFragment" />
+    <fragment android:id="@+id/mediaPage" android:name="com.au.agit.ui.AGitPageFragment" />
+</navigation>

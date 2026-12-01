@@ -74,8 +74,6 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /** 显示 APK 接收进度，并在页面可见期间按顺序发起系统安装。 */
 class InstallApkFragment : ComposeViewFragment() {
-    override var customBackActionEnable = false
-
     private val networkMonitor: GlobalNetworkMonitorObj by inject()
     private val bleIpAdvertiser = BleIpAdvertiser(this)
     private val receivePage = Any()

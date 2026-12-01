@@ -1,12 +1,11 @@
 package com.au.jobstudy.checkwith
 
-import android.content.Context
-import android.content.Intent
+import com.au.module_androidui.ui.finishPage
+import com.au.module_androidui.ui.completeFlow
+import kotlinx.coroutines.launch
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
-import androidx.activity.result.ActivityResult
-import androidx.activity.result.ActivityResultCallback
 import androidx.lifecycle.lifecycleScope
 import com.au.jobstudy.R
 import com.au.jobstudy.check.AppDatabase
@@ -28,12 +27,9 @@ import com.au.module_android.utils.launchOnUi
 import com.au.module_android.utils.replaceFragment
 import com.au.module_android.utils.visible
 import com.au.module_android.utilsmedia.ExtensionMimeUtil
-import com.au.module_androidui.ui.FragmentShellActivity
 import com.au.module_androidui.ui.bindings.BindingFragment
-import com.au.module_androidui.ui.views.YourToolbarInfo
 import com.au.module_gson.fromGsonList
 import com.au.module_gson.toGsonString
-import com.au.module_simplepermission.activity.ActivityForResult
 import org.koin.android.ext.android.inject
 import java.io.File
 import java.util.stream.Collectors
@@ -44,39 +40,16 @@ import java.util.stream.Collectors
  * @description:
  */
 class CheckWithFragment : BindingFragment<FragmentCheckInBinding>() {
-    companion object {
-        private var sDataItem:WorkEntity? = null
-        private var sCompletedItem:CompletedEntity? = null
-
-        fun start(context: Context, dataItem: WorkEntity) {
-            this.sDataItem = dataItem
-            FragmentShellActivity.start(context, CheckWithFragment::class.java)
-        }
-
-        fun start(context: Context, forResult: ActivityForResult, dataItem: WorkEntity, completedEntity: CompletedEntity?,
-                  activityResultCallback: ActivityResultCallback<ActivityResult>?) {
-            this.sDataItem = dataItem
-            sCompletedItem = completedEntity
-            FragmentShellActivity.start(context,
-                CheckWithFragment::class.java,
-                activityResult = forResult,
-                activityResultCallback = activityResultCallback)
-        }
-    }
-
     override fun isAutoHideIme(): Boolean {
         return true
     }
 
-    override fun toolbarInfo(): YourToolbarInfo? {
-        return YourToolbarInfo.Defaults("开始打卡")
-    }
 
     private val checkConsts : CheckConsts by inject()
     private val db : AppDatabase by inject()
 
-    private val dataItem = sDataItem!!
-    private val completedItem = sCompletedItem
+    private lateinit var dataItem: WorkEntity
+    private var completedItem: CompletedEntity? = null
 
     private val fromCompletedList:Boolean
         get() {
@@ -87,22 +60,39 @@ class CheckWithFragment : BindingFragment<FragmentCheckInBinding>() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        binding.pageToolbar.title = "开始打卡"
+        binding.pageToolbar.setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
 
+        partialFragment = childFragmentManager.findFragmentById(binding.fragmentContainerView.id) as? FirstResumeBindingFragment<*>
+        viewLifecycleOwner.lifecycleScope.launch {
+            val work = db.getWorkDao().findWork(requireArguments().getLong("workId"))
+            if (work == null) {
+                finishPage()
+                return@launch
+            }
+            dataItem = work
+            completedItem = db.getCompletedDao().findCompleted(requireArguments().getLong("completedId"))
+            bindWork()
+        }
+    }
+
+    private fun bindWork() {
         binding.subjectText.text = dataItem.subject
         binding.descText.text = dataItem.desc
         binding.subjectColor.setBackgroundColor(Color.parseColor(dataItem.colorStr))
 
         binding.submitButton.onClick {
-            lifecycleScope.launchOnThread {
+            if (!binding.submitButton.isEnabled) return@onClick
+            binding.submitButton.isEnabled = false
+            viewLifecycleOwner.lifecycleScope.launch {
                 val newList = completedItem?.files?.fromGsonList<String>()?.toMutableList() ?: ArrayList()
                 partialFragment?.getUploadFiles()?.let { it1 -> newList.addAll(it1) }
                 val entity = CompletedEntity(dataItem.id, dataItem.day, dataItem.weekStartDay,
                     newList.toGsonString(), completedItem?.id ?: 0)
-                checkConsts.markCompleted(entity, fromCompletedList)
-                requireActivity().setResult(0, Intent().also {
-                    it.putExtra("completedEntity", entity.toGsonString())
-                })
-                requireActivity().finishAfterTransition()
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    checkConsts.markCompleted(entity, fromCompletedList)
+                }
+                completeFlow(Bundle().apply { putLong("workId", dataItem.id) })
             }
         }
 
@@ -125,7 +115,7 @@ class CheckWithFragment : BindingFragment<FragmentCheckInBinding>() {
                         mCheckMode = v.tag as CheckMode
                         addPicPartial(v.tag as CheckMode)
                     }
-                    if (isOnlyOne) {
+                    if (isOnlyOne && partialFragment == null) {
                         addPicPartial(it)
                     }
                 }
@@ -152,7 +142,7 @@ class CheckWithFragment : BindingFragment<FragmentCheckInBinding>() {
                         mCheckMode = v.tag as CheckMode
 //                        addVoicePartial(v.tag as CheckMode)
                     }
-                    if (isOnlyOne) {
+                    if (isOnlyOne && partialFragment == null) {
 //                        addVoicePartial(it)
                     }
                 }
@@ -169,11 +159,11 @@ class CheckWithFragment : BindingFragment<FragmentCheckInBinding>() {
                 alreadyFileListSet(it)
             }
         } else {
-            lifecycleScope.launchOnThread {
+            viewLifecycleOwner.lifecycleScope.launchOnThread {
                 val completed = db.getCompletedDao().queryCompletedByWorkId(dayWorkId = dataItem.id).firstOrNull()
                 val files = completed?.files?.fromGsonList<String>()
                 files?.let { mFiles->
-                    lifecycleScope.launchOnUi {
+                    viewLifecycleOwner.lifecycleScope.launchOnUi {
                         alreadyFileListSet(mFiles)
                     }
                 }

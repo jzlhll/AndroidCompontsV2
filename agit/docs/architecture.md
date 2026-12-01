@@ -2,7 +2,7 @@
 
 ## Compose 与导航
 
-`MainActivity` 仅安装系统 Splash、启用 edge-to-edge 并挂载 `AGitTheme` 和 `AGitApp`。业务页面不使用 Fragment。Material 3 处理主题与组件；窄屏使用抽屉，宽屏使用常驻项目列表。
+`MainActivity` 安装系统 Splash 并承载 NavHost。`AGitPageFragment` 根据目的地参数展示对应的 Compose 页面。Material 3 处理主题与组件；窄屏使用抽屉，宽屏使用常驻项目列表。
 
 系统 Splash 保留到本地主题读取完成且实际主题的 Compose 首屏已成功组合。主题未就绪时不组合白色回退页面；启动页、过渡窗口使用一致的深色品牌背景，错误页面同样可以结束启动等待，不因配置读取失败停留在 Splash。
 
@@ -10,11 +10,11 @@
 
 `AGitApp.kt` 仅组装主题、目录加载态、导航宿主和全局弹窗。路由键集中在 `NavKeys.kt`，导航状态与表单完成后的跳转由 `AGitNavigationState.kt` 管理，页面路由绑定和响应式抽屉承载放在 `AGitNavHost.kt`。`ProjectDrawer.kt`、`TokenGroupPickerDialog.kt` 和 `TokenRoute.kt` 分别负责抽屉、分组选择及 Token 表单数据加载。
 
-Navigation 3 `1.2.1` 使用 `@Serializable NavKey`、`rememberNavBackStack`、`NavDisplay` 和两个 `NavEntryDecorator` 保存返回栈、Compose 状态及页面 ViewModel。导航参数只传 `projectId`、目录或文件相对路径，Token 不进入参数或 SavedState。业务状态与一次性界面状态分离，重新组合不启动 Git 任务。
+Fragment Navigation 2 保存返回栈，`AGitPageFragment` 从参数恢复 `AGitPage`，并持有页面 ViewModel。导航参数只传 `projectId`、目录或文件相对路径，Token 不进入参数或 SavedState。业务状态与一次性界面状态分离，重新组合不启动 Git 任务。
 
 页面切换统一使用 220ms 水平推入动画：进入时新页面从右侧滑入，旧页面向左滑出；返回及预测返回时方向相反。整个页面平移，不叠加文字或页面透明度渐变。
 
-Koin 的 `agitModule` 注册应用级 `CatalogStore`、`TokenVault`、`UserFeedback`、`AGitRepository` 和 Git 依赖。`AppViewModel` 由宿主持有；`RepositoryViewModel` 以当前 `NavEntry` 为 owner，通过 Koin 参数接收 `projectId`。界面优先使用 StateFlow 和 `collectAsStateWithLifecycle`，通过方法调用发起业务操作。
+Koin 的 `agitModule` 注册应用级 `CatalogStore`、`TokenVault`、`UserFeedback`、`AGitRepository` 和 Git 依赖。`AppViewModel` 由宿主持有；`RepositoryViewModel` 以当前 目的地 Fragment 为 owner，通过 Koin 参数接收 `projectId`。界面优先使用 StateFlow 和 `collectAsStateWithLifecycle`，通过方法调用发起业务操作。
 
 ## 数据与 Git
 
@@ -47,7 +47,7 @@ Koin 的 `agitModule` 注册应用级 `CatalogStore`、`TokenVault`、`UserFeedb
 
 Clone 页面和执行弹窗的标题固定为 `Clone Repository`。`GitDownloadConnectionFactory` 沿用 JGit 的 JDK 连接和 TLS 会话，仅累计 `git-upload-pack` 响应流实际读取的字节；通过有归属的进度协程限频回写 `OperationStep.receivedBytes`，不把对象数量换算成下载总大小。`MainActivity` 在 STARTED 生命周期收集 Clone 是否运行，运行时设置屏幕常亮，结束或退出前台时清除；字节数更新不重复修改窗口标志。
 
-`SettingsKey → LogsKey → LogFileKey` 在同一 Navigation 3 返回栈内展示日志。`LogsViewModel` 由各个 NavEntry 持有，Koin 注入 `LogRepository` 与 `UserFeedback`；只在进入页面和用户刷新时读取，不注册全局 Activity 监听或文件监听。列表按日期分组、显示文件名和大小，沿用模块的查看/删除/压缩分享行为。内容复用 `FileLog.logParser` 解析，可隐藏元信息、切换换行，并按级别着色。
+`SettingsKey → LogsKey → LogFileKey` 在同一 Fragment Navigation 2 返回栈内展示日志。`LogsViewModel` 由各个 目的地 Fragment 持有，Koin 注入 `LogRepository` 与 `UserFeedback`；只在进入页面和用户刷新时读取，不注册全局 Activity 监听或文件监听。列表按日期分组、显示文件名和大小，沿用模块的查看/删除/压缩分享行为。内容复用 `FileLog.logParser` 解析，可隐藏元信息、切换换行，并按级别着色。
 
 设置与外观使用独立页面。`SettingsKey` 显示当前应用语言，Android 13 及以上打开系统应用语言页；旧版 Android 通过 `SettingsKey → LanguageKey` 展示应用内语言单选页面，选择后返回设置并应用语言。`LanguageKey` 与 PicNote 的 `LanguageRoute` 共用 `AppLanguagePicker`，语言列表来自各自的 `locales_config.xml`，均支持跟随系统。
 
@@ -67,8 +67,8 @@ JGit 的 Android 真机运行、GitHub 私有仓库认证、网络取消及实�
 
 - [Android 架构建议](https://developer.android.com/topic/architecture/recommendations)
 - [系统 Splash 与本地设置加载](https://developer.android.com/develop/ui/views/launch/splash-screen)
-- [Navigation 3 状态保存](https://developer.android.com/guide/navigation/navigation-3/save-state)
-- [Navigation 3 版本](https://developer.android.com/jetpack/androidx/releases/navigation3)
+- [Navigation 返回栈](https://developer.android.com/guide/navigation/backstack)
+- [Navigation 版本](https://developer.android.com/jetpack/androidx/releases/navigation)
 - [Koin Compose ViewModel](https://insert-koin.io/docs/reference/koin-compose/compose-viewmodel/)
 - [JGit CommitCommand](https://download.eclipse.org/jgit/site/6.4.0.202211300538-r/org.eclipse.jgit/apidocs/org.eclipse.jgit/org/eclipse/jgit/api/CommitCommand.html)
 - [Media3 Compose](https://developer.android.com/media/media3/ui/compose)

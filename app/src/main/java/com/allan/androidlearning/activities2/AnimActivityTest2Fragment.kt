@@ -1,5 +1,6 @@
 package com.allan.androidlearning.activities2
 
+import com.au.module_androidui.ui.finishPage
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -24,7 +25,7 @@ class AnimActivityTest2Fragment : ViewFragment() {
                 it.width = 200.dp
                 it.height = 54.dp
                 it.onClick {
-                    requireActivity().finish()
+                    finishPage()
                 }
             })
         }

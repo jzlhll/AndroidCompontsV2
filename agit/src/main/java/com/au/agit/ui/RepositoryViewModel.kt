@@ -22,7 +22,7 @@ data class RepositoryUiState(
 
 data class FileDiffUiState(val loading: Boolean = true, val diff: CommitDiff? = null, val error: String? = null)
 
-/** 每个 NavEntry 独立持有仓库页面状态，刷新取消并等待前一任务结束。 */
+/** 每个 目的地 Fragment 独立持有仓库页面状态，刷新取消并等待前一任务结束。 */
 class RepositoryViewModel(
     val projectId: String,
     private val repository: AGitRepository,

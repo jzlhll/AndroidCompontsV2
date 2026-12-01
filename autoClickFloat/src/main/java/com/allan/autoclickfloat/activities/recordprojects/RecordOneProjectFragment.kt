@@ -1,42 +1,25 @@
 package com.allan.autoclickfloat.activities.recordprojects
 
-import android.content.Context
+import androidx.navigation.fragment.findNavController
 import android.os.Bundle
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.allan.autoclickfloat.databinding.RecordProjectOneFragmentBinding
 import com.au.module_android.click.onClick
-import com.au.module_androidui.ui.FragmentShellActivity
-import com.au.module_androidui.ui.bindings.BindingParamsFragment
+import com.au.module_androidui.ui.bindings.BindingFragment
 import com.au.module_android.utils.gone
 import com.au.module_android.utils.visible
 
-class RecordOneProjectFragment : BindingParamsFragment<RecordProjectOneFragmentBinding>() {
-    companion object {
-        fun startAsAdd(context: Context) {
-            putTempParams(RecordOneProjectFragment::class.java,
-                "isAddMode" to true)
-            FragmentShellActivity.start(context, RecordOneProjectFragment::class.java)
-        }
-
-        fun startAsEdit(context:Context, projectName:String, projectId:Int) {
-            putTempParams(RecordOneProjectFragment::class.java,
-                "isAddMode" to false,
-                        "projectName" to projectName,
-                        "projectId" to projectId)
-            FragmentShellActivity.start(context, RecordOneProjectFragment::class.java)
-        }
-    }
-
-    private val viewModel by lazy { ViewModelProvider(requireActivity())[RecordOneProjectViewModel::class.java] }
+class RecordOneProjectFragment : BindingFragment<RecordProjectOneFragmentBinding>() {
+    private val viewModel by lazy { ViewModelProvider(this)[RecordOneProjectViewModel::class.java] }
 
     private var adapter : RecordOneProjectAdapter? = null
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {
-        val projectName = getTempParams<String>("projectName")
-        val projectId = getTempParams<Int>("projectId")
+        val projectName = arguments?.getString("projectName")
+        val projectId = arguments?.getInt("projectId", -1)
 
-        val isAddMode = getTempParams<Boolean>("isAddMode") ?: false
+        val isAddMode = arguments?.getBoolean("isAddMode") ?: false
         if (isAddMode) {
            // binding.toolBar.title.text = "新建方案"
             binding.descCenter.visible()
@@ -68,7 +51,7 @@ class RecordOneProjectFragment : BindingParamsFragment<RecordProjectOneFragmentB
     }
 
     private fun addStep() {
-        FragmentShellActivity.start(requireContext(), AllAppListFragment::class.java)
+        findNavController().navigate(com.allan.autoclickfloat.R.id.allAppListFragment)
     }
 
 

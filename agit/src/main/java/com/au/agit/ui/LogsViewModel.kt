@@ -20,7 +20,7 @@ data class LogsUiState(
     val error: String? = null,
 )
 
-/** NavEntry 持有日志快照和分页任务，刷新取消并等待前一读取结束。 */
+/** 目的地 Fragment 持有日志快照和分页任务，刷新取消并等待前一读取结束。 */
 class LogsViewModel(private val repository: LogRepository, private val feedback: UserFeedback, private val fileName: String?) : ViewModel() {
     private val mutableState = MutableStateFlow(LogsUiState())
     val stateFlow = mutableState.asStateFlow()

@@ -8,19 +8,9 @@
     <androidx.core.widget.NestedScrollView
         android:id="@+id/contentHost"
         android:layout_width="match_parent"
-        app:layout_constraintTop_toBottomOf="@id/myToolbar"
+        app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         android:layout_height="0dp"/>
-
-    <com.au.module_androidui.widget.YourToolbar
-        android:background="@android:color/transparent"
-        android:id="@+id/myToolbar"
-        app:layout_constraintTop_toTopOf="parent"
-        android:layout_marginStart="@dimen/nested_indicator_toolbar_margin_start"
-        android:layout_marginEnd="@dimen/nested_indicator_toolbar_margin_end"
-        android:visibility="gone"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"/>
 
     <com.google.android.material.progressindicator.CircularProgressIndicator
         android:layout_width="wrap_content"
@@ -31,6 +21,6 @@
         app:trackThickness="@dimen/nested_indicator_header_track_thickness"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/myToolbar"
+        app:layout_constraintTop_toTopOf="parent"
         android:layout_height="wrap_content"/>
 </com.au.module_nested.layout.NestedConstraintLayout>

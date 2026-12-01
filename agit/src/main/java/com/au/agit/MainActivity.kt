@@ -1,16 +1,13 @@
 package com.au.agit
 
+import com.au.module_androidui.ui.AbsNav2Activity
 import android.os.Bundle
 import android.view.WindowManager
-import androidx.appcompat.app.AppCompatActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.au.agit.model.OperationStatus
-import com.au.agit.ui.AGitRoot
 import com.au.agit.ui.AppViewModel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -19,16 +16,16 @@ import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /** 唯一业务 Activity，承载 Compose 主题与导航，并按 Clone 状态管理屏幕常亮。 */
-class MainActivity : AppCompatActivity() {
+class MainActivity : AbsNav2Activity(R.layout.activity_nav_host, R.id.pageNavHost) {
+    private var contentReady = false
+
+    fun onContentReady() { contentReady = true }
     private val model: AppViewModel by viewModel()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        var contentReady = false
         splashScreen.setKeepOnScreenCondition { !contentReady }
-        setContent { AGitRoot(model, onReady = { contentReady = true }) }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 try {

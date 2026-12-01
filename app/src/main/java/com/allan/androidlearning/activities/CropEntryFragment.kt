@@ -1,19 +1,17 @@
 package com.allan.androidlearning.activities
 
+import com.au.module_androidui.ui.onFlowResult
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import com.allan.androidlearning.databinding.FragmentCropEntryBinding
 import com.allan.classnameanno.EntryFrgName
 import com.au.module_android.click.onClick
 import com.au.module_android.glide.glideSetAnyAsCircleCrop
 import com.au.module_android.log.logd
-import com.au.module_android.utils.iteratorPrint
 import com.au.module_imagecompressed.CropCircleImageFragment
 import com.au.module_imagecompressed.pickForResult
 import com.au.module_nested.fragments.AbsNestedIndicatorFragment
 import com.au.module_simplepermission.PickerType
-import com.au.module_simplepermission.createActivityForResult
 import java.io.File
 
 /**
@@ -23,7 +21,6 @@ import java.io.File
  */
 @EntryFrgName
 class CropEntryFragment : AbsNestedIndicatorFragment<Void, FragmentCropEntryBinding>() {
-    private val gotoUcropResult = createActivityForResult()
     private val photoPickResult = pickForResult()
 
     override fun isContentViewMergeXml(): Boolean {
@@ -34,9 +31,6 @@ class CropEntryFragment : AbsNestedIndicatorFragment<Void, FragmentCropEntryBind
         return false
     }
 
-    override fun hasToolbar(): Boolean {
-        return false
-    }
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {
         super.onBindingCreated(savedInstanceState)
@@ -44,27 +38,17 @@ class CropEntryFragment : AbsNestedIndicatorFragment<Void, FragmentCropEntryBind
             photoPickResult.launchByAll(PickerType.IMAGE, null) { uriList ->
                 val uri = uriList.firstOrNull() ?: return@launchByAll
                 logd { "uri $uri" }
-                CropCircleImageFragment.startCropForResult(requireContext(), gotoUcropResult, uri) {
-                    val intent = it.data
-                    val code = it.resultCode
-                    logd { "code $code, data: " + intent }
-                    intent?.iteratorPrint()
-                    if (code == CropCircleImageFragment.RESULT_OK) {
-                        val croppedUri:Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                intent?.getParcelableExtra(CropCircleImageFragment.RESULT_KEY_CROPPED_IMAGE, Uri::class.java)
-                            } else {
-                                intent?.getParcelableExtra(CropCircleImageFragment.RESULT_KEY_CROPPED_IMAGE)
-                            }
+                CropCircleImageFragment.startCropForResult(this, uri, "circleCrop")
+            }
+        }
+    }
 
-                        logd { "croppedUri: " + croppedUri }
-                        croppedUri?.let { cropped ->
-                            val file = File(cropped.toString().replace("file://", ""))
-                            logd { "croppedUri file: " + file + " size: " + file.length()}
-                            contentBinding.avatarImage.setBackgroundDrawable(null)
-                            contentBinding.avatarImage.glideSetAnyAsCircleCrop(file)
-                        }
-                    }
-                }
+    override fun onViewCreated(view: android.view.View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        onFlowResult("circleCrop") { result ->
+            if (result.getInt("resultCode") == CropCircleImageFragment.RESULT_OK) {
+                val uri = androidx.core.os.BundleCompat.getParcelable(result, CropCircleImageFragment.RESULT_KEY_CROPPED_IMAGE, Uri::class.java)
+                uri?.path?.let { contentBinding.avatarImage.glideSetAnyAsCircleCrop(File(it)) }
             }
         }
     }

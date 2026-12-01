@@ -5,6 +5,14 @@
     android:orientation="vertical"
     android:layout_height="match_parent">
 
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/pageToolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        app:navigationIcon="@drawable/icon_back"
+        app:titleCentered="true" />
+
+
     <LinearLayout
         android:id="@+id/backHost"
         android:background="#f0f0f0"

@@ -1,5 +1,7 @@
 package com.au.module_androidui.selectlist
 
+import com.au.module_androidui.R
+import com.google.android.material.appbar.MaterialToolbar
 import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -10,18 +12,12 @@ import androidx.core.view.postDelayed
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.Lifecycle
 import androidx.viewbinding.ViewBinding
-import com.au.module_androidui.ui.FragmentShellActivity
-import com.au.module_androidui.ui.views.ViewToolbarFragment
+import com.au.module_androidui.ui.views.ViewFragment
 
 /**
  * 选择一项。
  */
-abstract class SimpleListFragment<B: SimpleItem> : ViewToolbarFragment() {
-    companion object {
-        fun start(context:Context, fragment: Class<SimpleListFragment<*>>) {
-            FragmentShellActivity.start(context, fragment)
-        }
-    }
+abstract class SimpleListFragment<B: SimpleItem> : ViewFragment() {
 
     private lateinit var host:LinearLayout
 
@@ -46,19 +42,12 @@ abstract class SimpleListFragment<B: SimpleItem> : ViewToolbarFragment() {
     open fun itemTopMargin():Int = 0
 
     override fun onUiCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        setTitle(title)
-
-        return NestedScrollView(inflater.context).also { scrollView->
-            scrollView.isFillViewport = true
-            root = scrollView
-
-            val ll = LinearLayout(inflater.context).also {
-                host = it
-                it.orientation = LinearLayout.VERTICAL
+        return inflater.inflate(R.layout.select_list_page, container, false).also { page ->
+            page.findViewById<MaterialToolbar>(R.id.listToolbar).apply {
+                title = this@SimpleListFragment.title
+                setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
             }
-            scrollView.addView(ll, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT))
-
+            host = page.findViewById(R.id.listItems)
             val itemTopMargin = itemTopMargin()
             val context = inflater.context
 

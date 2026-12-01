@@ -1,6 +1,5 @@
 package com.au.audiorecordplayer.cam2.impl.states
 
-import android.app.Activity
 import android.content.Context
 import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCaptureSession
@@ -43,7 +42,7 @@ class StatePictureAndRecordAndPreview(mgr: MyCamManager) : StatePictureAndPrevie
         logdNoFile { "init" }
         try {
             mMediaRecorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                MediaRecorder(Globals.topActivity.asOrNull<Activity>() ?: Globals.app) //later: 这里这样传递context其实不太好。
+                MediaRecorder(Globals.app)
             } else {
                 MediaRecorder()
             }

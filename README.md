@@ -6,7 +6,7 @@
 
 根工程与 child-monitor 独立入口统一使用 AGP 9.4.0、Gradle 9.6.0、JDK 17、compileSdk 37，应用 targetSdk 保持 36，child-monitor 最低支持 Android 10（API 29）。Android Studio 需支持 AGP 9.4，并安装 Android SDK Platform 37；包含 Module-Native 的工程需 NDK 27.1.12297006 和 CMake 3.22.1。
 
-Android 模块使用 AGP 内置 Kotlin，Kotlin/Compose/Serialization 插件统一为 2.4.20，KSP 插件与处理器 API 统一为 2.3.12；JVM 注解模块保留 Kotlin JVM 插件。Compose 组件由 BOM 2026.09.00 管理，Room 2.8.5、Lifecycle 2.11.0、CameraX 1.6.2、Media3 1.11.1 在两个入口保持一致。child-monitor 保留 Navigation 3 1.2.0，并使用 MediaPipe 1.0.0。
+Android 模块使用 AGP 内置 Kotlin，Kotlin/Compose/Serialization 插件统一为 2.4.20，KSP 插件与处理器 API 统一为 2.3.12；JVM 注解模块保留 Kotlin JVM 插件。Compose 组件由 BOM 2026.09.00 管理，Room 2.8.5、Lifecycle 2.11.0、CameraX 1.6.2、Media3 1.11.1 在两个入口保持一致。child-monitor 使用 Fragment Navigation 2 和 MediaPipe 1.0.0。
 
 公共依赖版本集中在 `gradle/libs.versions.toml`，child-monitor 专用依赖位于 `child-monitor/gradle/libs.versions.toml`。MMKV 使用 1.3.17 LTS，保留 32 位 ABI 支持；SmartRefresh 使用 3.0.0-alpha 系列，ML Kit Pose 使用 18.0.0-beta5。
 
@@ -71,8 +71,9 @@ android.signing.keyPassword=<私钥密码>
   mainScope 
   mainHandler
   gson
-  activityList //记录app的activity列表
   ```
+
+* `CommonInitApplication.foregroundActivity` 供主线程获取当前进程中可用于展示提示的 Activity。
 
 * `InitApplication` 基类，用于提供给app主模块接入Application。
 
@@ -396,3 +397,5 @@ assets文件混淆方案脚本。
 nanoHttpD实现局域网通信。
 
 todo
+
+[单 Activity 架构与返回契约](docs/androidCompontsv2彻底单Activity化PLAN.md)

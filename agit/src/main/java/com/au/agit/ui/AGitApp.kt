@@ -1,5 +1,11 @@
 package com.au.agit.ui
 
+import androidx.activity.compose.BackHandler
+import com.au.module_androiduiex.ui.ComposeViewFragment
+import androidx.navigation.fragment.findNavController
+import androidx.navigation.NavController
+import com.au.agit.MainActivity
+import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import com.au.agit.ui.components.AGitButton as Button
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.CircularProgressIndicator
@@ -18,28 +24,39 @@ import com.au.agit.model.AppTheme
 import com.au.agit.model.OperationStatus
 import com.au.agit.ui.theme.AGitTheme
 import com.au.module_androiduiex.styles.dismissKeyboardOnBlankTap
-import org.koin.compose.viewmodel.koinViewModel
+
+class AGitPageFragment : ComposeViewFragment() {
+    private val model: AppViewModel by activityViewModel()
+
+    @Composable
+    override fun ScreenContent() {
+        val activity = requireActivity() as MainActivity
+        AGitRoot(model, arguments.pageRoute(), findNavController(), activity::onContentReady)
+    }
+}
 
 @Composable
-fun AGitRoot(model: AppViewModel = koinViewModel(), onReady: () -> Unit = {}) {
+private fun AGitRoot(model: AppViewModel, page: AGitPage, controller: NavController, onReady: () -> Unit) {
     val catalog by model.catalogFlow.collectAsStateWithLifecycle()
     val loadError by model.loadErrorFlow.collectAsStateWithLifecycle()
     if (catalog == null && loadError == null) return
     AGitTheme(catalog?.theme ?: AppTheme.Black) {
-        AGitApp(model)
+        val destination = if (page == HomeKey) catalog?.currentProject?.let { RepositoryKey(it.id) } ?: HomeKey else page
+        AGitApp(model, destination, controller)
         SideEffect { onReady() }
     }
 }
 
 @Composable
-fun AGitApp(model: AppViewModel = koinViewModel()) {
+private fun AGitApp(model: AppViewModel, page: AGitPage, controller: NavController) {
     val catalog by model.catalogFlow.collectAsStateWithLifecycle()
     val loadError by model.loadErrorFlow.collectAsStateWithLifecycle()
     val operation by model.operationFlow.collectAsStateWithLifecycle()
     val notice by model.noticeFlow.collectAsStateWithLifecycle()
     val actionBusy by model.actionBusyFlow.collectAsStateWithLifecycle()
     val savedForm by model.savedFormFlow.collectAsStateWithLifecycle()
-    val navigation = rememberAGitNavigationState(model, catalog, savedForm, hasOperation = operation != null)
+    val navigation = rememberAGitNavigationState(controller, page, model, catalog, savedForm, hasOperation = operation != null)
+    BackHandler(enabled = page is TokenKey && page.groupId == null && navigation.drawer.isClosed, onBack = navigation::back)
     val currentCatalog = catalog
     Surface(Modifier.fillMaxSize().dismissKeyboardOnBlankTap()) {
         if (currentCatalog == null) {

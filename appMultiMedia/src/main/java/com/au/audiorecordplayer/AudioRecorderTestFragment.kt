@@ -20,7 +20,6 @@ import com.au.audiorecordplayer.util.FileUtil
 import com.au.audiorecordplayer.util.MainUIManager
 import com.au.module_android.click.onClick
 import com.au.module_androidui.ui.bindings.BindingFragment
-import com.au.module_androidui.ui.views.YourToolbarInfo
 import com.au.module_simplepermission.createPermissionForResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -29,9 +28,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 class AudioRecorderTestFragment : BindingFragment<AudioRecordsBinding>() {
-    override fun toolbarInfo(): YourToolbarInfo? {
-        return YourToolbarInfo.Defaults("Audio Recorders")
-    }
 
     val permissionHelper = createPermissionForResult(Manifest.permission.RECORD_AUDIO)
 
@@ -182,6 +178,8 @@ class AudioRecorderTestFragment : BindingFragment<AudioRecordsBinding>() {
     }
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {
+        binding.pageToolbar.title = "Audio Recorders"
+        binding.pageToolbar.setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
         initFirstLineButtons()
         initSecondLineButtons()
         initThirdLineButtons()

@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -14,8 +13,7 @@ import com.allan.classnameanno.EntryFrgName
 import com.au.module_android.log.logd
 import com.au.module_android.log.logt
 import com.au.module_android.utils.unsafeLazy
-import com.au.module_androidui.ui.views.ViewToolbarFragment
-import com.au.module_androidui.ui.views.YourToolbarInfo
+import com.au.module_androidui.ui.views.ViewFragment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -31,7 +29,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @EntryFrgName()
-class KotlinChannelStudyFragment : ViewToolbarFragment() {
+class KotlinChannelStudyFragment : ViewFragment() {
     private val mViewModel : ChannelViewModel1 by viewModels() {
         object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -41,9 +39,6 @@ class KotlinChannelStudyFragment : ViewToolbarFragment() {
     }
     private val mViewModel3 by unsafeLazy { ViewModelProvider(this)[ChannelViewModel3::class.java] }
 
-    override fun toolbarInfo(): YourToolbarInfo? {
-        return YourToolbarInfo.Defaults("ChannelStudy")
-    }
 
     override fun onUiCreateView(
         inflater: LayoutInflater,
@@ -53,7 +48,14 @@ class KotlinChannelStudyFragment : ViewToolbarFragment() {
         logd { "allan on create" }
         init1()  //注册早于
         mViewModel.test()
-        return LinearLayout(inflater.context)
+        return android.widget.FrameLayout(inflater.context).apply {
+            val toolbar = com.google.android.material.appbar.MaterialToolbar(context).apply {
+                title = "ChannelStudy"
+                setNavigationIcon(com.au.module_androidcolor.R.drawable.icon_back)
+                setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
+            }
+            addView(toolbar, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
     }
 
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

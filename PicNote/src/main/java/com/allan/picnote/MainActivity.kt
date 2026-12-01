@@ -1,19 +1,14 @@
 package com.allan.picnote
 
+import com.au.module_androidui.ui.AbsNav2Activity
 import android.os.Bundle
 import android.content.res.Configuration
-import androidx.appcompat.app.AppCompatActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import com.allan.picnote.ui.PicNoteApp
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : AbsNav2Activity(R.layout.activity_nav_host, R.id.pageNavHost) {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lifecycleLog("on_create", " restored=${savedInstanceState != null}")
-        enableEdgeToEdge()
         window.isNavigationBarContrastEnforced = false
-        setContent { PicNoteApp(application as PicNoteApplication) }
     }
 
     override fun onStart() { super.onStart(); lifecycleLog("on_start") }

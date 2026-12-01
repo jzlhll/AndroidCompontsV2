@@ -1,14 +1,13 @@
 package com.au.logsystem
 
+import androidx.navigation.fragment.findNavController
 import android.os.Bundle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.au.logsystem.databinding.FragmentLogSystemBinding
-import com.au.logsystem.oncelog.OnceLogViewFragment
 import com.au.module_android.click.onClick
 import com.au.module_androidui.ui.bindings.BindingFragment
-import com.au.module_androidui.ui.views.YourToolbarInfo
 import com.au.module_android.log.FileLog
 import com.au.module_android.utils.gone
 import com.au.module_android.utils.invisible
@@ -22,9 +21,6 @@ import kotlinx.coroutines.launch
 
 class LogSystemFragment : BindingFragment<FragmentLogSystemBinding>(), LogViewActionDialog.IAction {
 
-    override fun toolbarInfo(): YourToolbarInfo? {
-        return YourToolbarInfo.Defaults("日志系统")
-    }
 
     private val adapter = LogRcvAdapter()
 
@@ -38,8 +34,9 @@ class LogSystemFragment : BindingFragment<FragmentLogSystemBinding>(), LogViewAc
     }
 
     override fun onBindingCreated(savedInstanceState: Bundle?) {
+        binding.pageToolbar.title = "日志系统"
+        binding.pageToolbar.setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
         FileLog.ignoreWrite = true
-        this.setTitle("日志系统")
 
         viewModel.scannedList.observe(viewLifecycleOwner) {
             binding.holdingView.gone()
@@ -132,7 +129,7 @@ class LogSystemFragment : BindingFragment<FragmentLogSystemBinding>(), LogViewAc
     override fun onNotify(mode: String) {
         val file = logBean?.file ?: return
         when (mode) {
-            "view" -> OnceLogViewFragment.show(requireContext(), file)
+            "view" -> findNavController().navigate(R.id.logDetailPage, Bundle().apply { putSerializable("file", file) })
             "delete" -> ConfirmCenterDialog.show(childFragmentManager, "删除", "是否删除?",
                 "OK",
                 sureClick = {

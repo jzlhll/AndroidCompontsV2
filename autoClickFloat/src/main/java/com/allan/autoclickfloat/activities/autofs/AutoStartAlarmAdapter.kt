@@ -6,9 +6,6 @@ import androidx.core.graphics.toColorInt
 import com.allan.autoclickfloat.databinding.FragmentAutoStartupNewHolderItemBinding
 import com.au.module_android.Globals
 import com.au.module_android.click.onClick
-import com.au.module_androidui.ui.FragmentShellActivity
-import com.au.module_android.utils.asOrNull
-import com.au.module_androidui.dialogs.ConfirmBottomDialog
 import com.au.module_nested.recyclerview.BindRcvAdapter
 import com.au.module_nested.recyclerview.IViewTypeBean
 import com.au.module_nested.recyclerview.viewholder.BindViewHolder
@@ -29,29 +26,14 @@ class AutoStartRcvBean(val autoFsId:String,
                        val color:ColorMode,
                        var leftTimeStr:String?) : IViewTypeBean
 
-class AutoStartAlarmAdapter(val rootClick:(autoFsId:String)->Unit) : BindRcvAdapter<AutoStartRcvBean, AutoStartAlarmItemHolder>() {
+class AutoStartAlarmAdapter(
+    private val onExpired: (String) -> Unit,
+    private val rootClick: (String) -> Unit,
+) : BindRcvAdapter<AutoStartRcvBean, AutoStartAlarmItemHolder>() {
 
     private val switchClick = {autoFsId:String, isClose:Boolean ->
         val r = AutoFsObj.switchAlarmUi(Globals.app, autoFsId, isClose)
-        if (r == "expired") {
-            Globals.mainHandler.post {
-                Globals.topActivity?.asOrNull<FragmentShellActivity>()?.let { ac->
-                    ConfirmBottomDialog.show2(ac.supportFragmentManager,
-                        "闹钟已过期",
-                        "请选择接下来的操作。",
-                        "编辑",
-                        "删除",
-                        sureClick = {
-                            AutoStartAlarmDialog.edit(ac, autoFsId)
-                            it.dismissAllowingStateLoss()
-                        },
-                        cancelClick = {
-                            AutoFsObj.removeAlarmUi(Globals.app, autoFsId)
-                            it.dismissAllowingStateLoss()
-                        })
-                }
-            }
-        }
+        if (r == "expired") onExpired(autoFsId)
         r == ""
     }
 

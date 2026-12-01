@@ -1,16 +1,15 @@
 package com.allan.picnote.ui
 
+import com.au.module_androiduiex.ui.ComposeViewFragment
+import androidx.navigation.fragment.findNavController
+import androidx.fragment.app.activityViewModels
+import androidx.navigation.NavController
 import android.content.ClipData
 import android.content.Intent
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.material3.*
@@ -22,7 +21,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -30,12 +28,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.rememberNavBackStack
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.ui.NavDisplay
 import com.allan.picnote.PicNoteApplication
 import com.allan.picnote.R
 import com.allan.picnote.bluetooth.BluetoothTransferPhase
@@ -57,28 +49,28 @@ import kotlinx.serialization.Serializable
 import java.util.UUID
 
 @Serializable
-data object HomeRoute : NavKey
+data object HomeRoute : PicNoteRoute
 
 @Serializable
-data object SettingsRoute : NavKey
+data object SettingsRoute : PicNoteRoute
 
 @Serializable
-data object AdvancedSettingsRoute : NavKey
+data object AdvancedSettingsRoute : PicNoteRoute
 
 @Serializable
-data object AppearanceRoute : NavKey
+data object AppearanceRoute : PicNoteRoute
 
 @Serializable
-data object LanguageRoute : NavKey
+data object LanguageRoute : PicNoteRoute
 
 @Serializable
-data object ImportModeRoute : NavKey
+data object ImportModeRoute : PicNoteRoute
 
 @Serializable
-data class BluetoothSendRoute(val documentId: String) : NavKey
+data class BluetoothSendRoute(val documentId: String) : PicNoteRoute
 
 @Serializable
-data object BluetoothReceiveRoute : NavKey
+data object BluetoothReceiveRoute : PicNoteRoute
 
 @Serializable
 enum class AfterDocumentCreate { PickImages, ImportCandidates }
@@ -91,39 +83,47 @@ data class EditRoute(
     val kind: String = "body",
     val afterCreate: AfterDocumentCreate? = null,
     val entryId: String = UUID.randomUUID().toString(),
-) : NavKey
+) : PicNoteRoute
 
-private val PageSlideAnimationSpec = tween<IntOffset>(durationMillis = 220, easing = FastOutSlowInEasing)
+class PicNotePageFragment : ComposeViewFragment() {
+    private val home: PicNoteViewModel by activityViewModels {
+        PicNoteViewModel.Factory(requireActivity().application as PicNoteApplication)
+    }
 
-private fun pagePopTransition() =
-    slideInHorizontally(PageSlideAnimationSpec, initialOffsetX = { -it }) togetherWith
-        slideOutHorizontally(PageSlideAnimationSpec, targetOffsetX = { it })
+    @Composable
+    override fun ScreenContent() {
+        val app = requireActivity().application as PicNoteApplication
+        val controller = findNavController()
+        PicNoteApp(app, home, arguments.pageRoute(), controller)
+    }
+}
 
 @Composable
-fun PicNoteApp(app: PicNoteApplication) {
-    val home: PicNoteViewModel = viewModel(factory = PicNoteViewModel.Factory(app))
+private fun PicNoteApp(app: PicNoteApplication, home: PicNoteViewModel, page: PicNoteRoute, controller: NavController) {
     LaunchedEffect(app, home) { app.foregroundEntries.collect { home.checkOnForeground(it) } }
     val theme = home.collectHomeState { it.theme } ?: ComposeTheme.Sage
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val backStack = rememberNavBackStack(HomeRoute)
-    val homeActive = backStack.lastOrNull() == HomeRoute
+    fun currentPage() = controller.currentBackStackEntry?.arguments.pageRoute()
+    val homeActive = page == HomeRoute && currentPage() == HomeRoute
     fun canLeaveHome(requireReady: Boolean = true): Boolean {
         val current = home.stateFlow.value
-        return backStack.lastOrNull() == HomeRoute && (!requireReady ||
+        return currentPage() == HomeRoute && (!requireReady ||
             !current.loading && !current.busy && current.candidateImportConfirmation == null)
     }
-    fun navigateFromHome(route: NavKey, requireReady: Boolean = true) {
-        if (canLeaveHome(requireReady)) backStack.add(route)
+    fun navigateFromHome(route: PicNoteRoute, requireReady: Boolean = true) {
+        if (canLeaveHome(requireReady)) controller.openPage(route)
     }
     val snackbar = remember { SnackbarHostState() }
     var pickerDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
-    var pickerAfterCreateDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
+    val homeHandle = remember(controller) { controller.getBackStackEntry(R.id.homePage).savedStateHandle }
+    val pickerAfterCreateDocumentId by homeHandle.getStateFlow<String?>("pickAfterCreate", null).collectAsStateWithLifecycle()
     val navigateBack: () -> Unit = {
-        if (backStack.size > 1) {
+        if (page == currentPage() && controller.previousBackStackEntry != null) {
             focusManager.clearFocus(force = true)
             keyboard?.hide()
-            val removed = backStack.removeLastOrNull()
+            val removed = page
+            controller.popBackStack()
             if (removed is EditRoute && removed.afterCreate == AfterDocumentCreate.ImportCandidates) {
                 home.cancelPreparedCandidateImport(removed.entryId)
             }
@@ -149,7 +149,7 @@ fun PicNoteApp(app: PicNoteApplication) {
     LifecycleResumeEffect(homeActive, pickerAfterCreateDocumentId, pickerDocumentId) {
         val id = pickerAfterCreateDocumentId
         if (homeActive && id != null && pickerDocumentId == null && canLeaveHome(requireReady = false)) {
-            pickerAfterCreateDocumentId = null
+            homeHandle.set<String?>("pickAfterCreate", null)
             openPicker(id)
         }
         onPauseOrDispose { }
@@ -157,188 +157,165 @@ fun PicNoteApp(app: PicNoteApplication) {
     HomeActivityEffects(home, homeActive, snackbar)
     PicNoteTheme(theme) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            NavDisplay(
-                backStack = backStack,
-                onBack = { if (backStack.lastOrNull() !is EditRoute) navigateBack() },
-                transitionSpec = {
-                    slideInHorizontally(PageSlideAnimationSpec, initialOffsetX = { it }) togetherWith
-                        slideOutHorizontally(PageSlideAnimationSpec, targetOffsetX = { -it })
-                },
-                popTransitionSpec = { pagePopTransition() },
-                predictivePopTransitionSpec = { _ -> pagePopTransition() },
-                entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
-                entryProvider = entryProvider {
-                    entry<HomeRoute> {
-                        val state by home.stateFlow.collectAsStateWithLifecycle()
-                        Box(Modifier.fillMaxSize()
-                            .focusProperties { canFocus = homeActive }
-                            .then(if (!homeActive) Modifier.clearAndSetSemantics { } else Modifier)) {
-                        HomeScreen(
-                            state = state,
-                            viewModel = home,
-                            onCreate = { navigateFromHome(EditRoute()) },
-                            onEdit = { navigateFromHome(it) },
-                            onPickImages = {
-                                if (canLeaveHome()) {
-                                    val id = home.stateFlow.value.content?.document?.id
-                                    if (id == null) navigateFromHome(EditRoute(afterCreate = AfterDocumentCreate.PickImages))
-                                    else openPicker(id)
-                                }
-                            },
-                            onCandidates = { id, images ->
-                                val request = if (canLeaveHome()) home.prepareCandidateImport(id, images) else null
-                                if (request != null) {
-                                    if (id == null) {
-                                        val route = EditRoute(afterCreate = AfterDocumentCreate.ImportCandidates)
-                                        home.deferCandidateImport(route.entryId, request)
-                                        navigateFromHome(route)
-                                    } else {
-                                        home.importCandidates(id, request)
-                                    }
-                                    true
+            when (val route = page) {
+                is HomeRoute -> {
+                    val state by home.stateFlow.collectAsStateWithLifecycle()
+                    Box(Modifier.fillMaxSize()
+                        .focusProperties { canFocus = homeActive }
+                        .then(if (!homeActive) Modifier.clearAndSetSemantics { } else Modifier)) {
+                    HomeScreen(
+                        state = state,
+                        viewModel = home,
+                        onCreate = { navigateFromHome(EditRoute()) },
+                        onEdit = { navigateFromHome(it) },
+                        onPickImages = {
+                            if (canLeaveHome()) {
+                                val id = home.stateFlow.value.content?.document?.id
+                                if (id == null) navigateFromHome(EditRoute(afterCreate = AfterDocumentCreate.PickImages))
+                                else openPicker(id)
+                            }
+                        },
+                        onCandidates = { id, images ->
+                            val request = if (canLeaveHome()) home.prepareCandidateImport(id, images) else null
+                            if (request != null) {
+                                if (id == null) {
+                                    val route = EditRoute(afterCreate = AfterDocumentCreate.ImportCandidates)
+                                    home.deferCandidateImport(route.entryId, request)
+                                    navigateFromHome(route)
                                 } else {
-                                    false
+                                    home.importCandidates(id, request)
                                 }
-                            },
-                            onImportMode = {
-                                if (home.stateFlow.value.access == PhotoAccess.Full) navigateFromHome(ImportModeRoute)
-                            },
-                            onAppearance = { navigateFromHome(AppearanceRoute, requireReady = false) },
-                            onSettings = { navigateFromHome(SettingsRoute, requireReady = false) },
-                            onBluetoothShare = { navigateFromHome(BluetoothSendRoute(it)) },
-                            onBluetoothReceive = { navigateFromHome(BluetoothReceiveRoute) },
-                            active = homeActive,
-                        )
-                        }
-                    }
-                    entry<SettingsRoute> {
-                        val busy = home.collectHomeState { it.loading || it.busy }
-                        SettingsScreen(
-                            onBack = { if (backStack.lastOrNull() == SettingsRoute) navigateBack() },
-                            onLanguage = { if (backStack.lastOrNull() == SettingsRoute) backStack.add(LanguageRoute) },
-                            onAdvanced = { if (backStack.lastOrNull() == SettingsRoute) backStack.add(AdvancedSettingsRoute) },
-                            onClearCache = home::clearCache,
-                            busy = busy,
-                        )
-                    }
-                    entry<AdvancedSettingsRoute> {
-                        val settings = home.collectHomeState { it.codeWrapSettings }
-                        AdvancedSettingsScreen(
-                            settings = settings,
-                            onToggleNodeCardWrap = home::toggleNodeCardCodeWrap,
-                            onToggleDocumentWrap = home::toggleDocumentCodeWrap,
-                            onBack = { if (backStack.lastOrNull() == AdvancedSettingsRoute) navigateBack() },
-                        )
-                    }
-                    entry<AppearanceRoute> {
-                        val saving = home.collectHomeState { it.themeSaving }
-                        AppearanceScreen(
-                            selected = theme,
-                            onSelect = home::setTheme,
-                            onBack = { if (backStack.lastOrNull() == AppearanceRoute) navigateBack() },
-                            saving = saving,
-                        )
-                    }
-                    entry<LanguageRoute> {
-                        LanguageScreen(onBack = { if (backStack.lastOrNull() == LanguageRoute) navigateBack() })
-                    }
-                    entry<ImportModeRoute> {
-                        val mode = home.collectHomeState { it.importMode }
-                        val enabled = home.collectHomeState { it.importMode != null && !it.importModeSaving && !it.busy && it.access == PhotoAccess.Full }
-                        ImportModeScreen(
-                            selected = mode ?: ImportMode.AddOnly,
-                            onSelect = home::setImportMode,
-                            onBack = { if (backStack.lastOrNull() == ImportModeRoute) navigateBack() },
-                            enabled = enabled,
-                        )
-                    }
-                    entry<BluetoothSendRoute> { route ->
-                        val title = home.collectHomeState { state -> state.documents.firstOrNull { it.id == route.documentId }?.title }
-                        val transfer: BluetoothTransferViewModel = viewModel(factory = BluetoothTransferViewModel.Factory(app, route.documentId))
-                        BluetoothTransferScreen(
-                            viewModel = transfer,
-                            receiving = false,
-                            sendTitle = title,
-                            active = backStack.lastOrNull() == route,
-                            onClose = { _, _ ->
-                                if (backStack.lastOrNull() == route) navigateBack()
-                            },
-                        )
-                    }
-                    entry<BluetoothReceiveRoute> {
-                        val transfer: BluetoothTransferViewModel = viewModel(factory = BluetoothTransferViewModel.Factory(app, null))
-                        LaunchedEffect(home, transfer) {
-                            val result = transfer.stateFlow.first { it.phase == BluetoothTransferPhase.Imported }
-                            result.documentId?.let { home.mirrorResult(it, result.mirrorFailed, notifyOnFailure = false) }
-                        }
-                        BluetoothTransferScreen(
-                            viewModel = transfer,
-                            receiving = true,
-                            sendTitle = null,
-                            active = backStack.lastOrNull() == BluetoothReceiveRoute,
-                            onClose = { openDocumentId, importedDocument ->
-                                if (backStack.lastOrNull() == BluetoothReceiveRoute) {
-                                    importedDocument?.let {
-                                        home.mirrorResult(it.value, it.mirrorFailed, notifyOnFailure = false)
-                                    }
-                                    if (openDocumentId != null) home.reloadDocument(openDocumentId)
-                                    else if (importedDocument != null) home.refreshDocumentList()
-                                    navigateBack()
-                                }
-                            },
-                        )
-                    }
-                    entry<EditRoute> { route ->
-                        val editor: EditorViewModel = viewModel(factory = EditorViewModel.Factory(home.repository, app.codeLanguagePreferences, route))
-                        val wrapCode = home.collectHomeState { it.codeWrapSettings?.document == true }
-                        fun finishEditor(result: Saved<String>) {
-                            val index = backStack.indexOf(route)
-                            if (index < 0) return
-                            val current = index == backStack.lastIndex
-                            val documentId = route.documentId ?: result.value
-                            val action = route.afterCreate
-                            if (current) {
-                                focusManager.clearFocus(force = true)
-                                keyboard?.hide()
-                            }
-                            backStack.removeAt(index)
-                            home.showSkippedImages(result.skippedImages)
-                            home.mirrorResult(documentId, result.mirrorFailed)
-                            if (current || home.stateFlow.value.content?.document?.id == documentId) {
-                                home.reloadDocument(documentId)
+                                true
                             } else {
-                                home.refreshDocumentList()
+                                false
                             }
-                            when (action) {
-                                AfterDocumentCreate.PickImages -> if (current) pickerAfterCreateDocumentId = documentId
-                                AfterDocumentCreate.ImportCandidates -> {
-                                    if (current) home.resumeCandidateImport(documentId, route.entryId)
-                                    else home.cancelPreparedCandidateImport(route.entryId)
-                                }
-                                null -> Unit
-                            }
-                        }
-                        LaunchedEffect(editor) {
-                            val result = editor.stateFlow.first { it.saved != null }.saved
-                            if (result != null) finishEditor(result)
-                        }
-                        EditorScreen(
-                            viewModel = editor,
-                            repository = home.repository,
-                            wrapCode = wrapCode,
-                            active = backStack.lastOrNull() == route,
-                            onBack = {
-                                if (backStack.lastOrNull() == route) {
-                                    val draft = editor.stateFlow.value
-                                    val saved = draft.saved
-                                    if (saved != null) finishEditor(saved)
-                                    else if (!draft.busy) navigateBack()
-                                }
-                            },
-                        )
+                        },
+                        onImportMode = {
+                            if (home.stateFlow.value.access == PhotoAccess.Full) navigateFromHome(ImportModeRoute)
+                        },
+                        onAppearance = { navigateFromHome(AppearanceRoute, requireReady = false) },
+                        onSettings = { navigateFromHome(SettingsRoute, requireReady = false) },
+                        onBluetoothShare = { navigateFromHome(BluetoothSendRoute(it)) },
+                        onBluetoothReceive = { navigateFromHome(BluetoothReceiveRoute) },
+                        active = homeActive,
+                    )
                     }
-                },
-            )
+                }
+                is SettingsRoute -> {
+                    val busy = home.collectHomeState { it.loading || it.busy }
+                    SettingsScreen(
+                        onBack = { if (currentPage() == SettingsRoute) navigateBack() },
+                        onLanguage = { if (currentPage() == SettingsRoute) controller.openPage(LanguageRoute) },
+                        onAdvanced = { if (currentPage() == SettingsRoute) controller.openPage(AdvancedSettingsRoute) },
+                        onClearCache = home::clearCache,
+                        busy = busy,
+                    )
+                }
+                is AdvancedSettingsRoute -> {
+                    val settings = home.collectHomeState { it.codeWrapSettings }
+                    AdvancedSettingsScreen(
+                        settings = settings,
+                        onToggleNodeCardWrap = home::toggleNodeCardCodeWrap,
+                        onToggleDocumentWrap = home::toggleDocumentCodeWrap,
+                        onBack = { if (currentPage() == AdvancedSettingsRoute) navigateBack() },
+                    )
+                }
+                is AppearanceRoute -> {
+                    val saving = home.collectHomeState { it.themeSaving }
+                    AppearanceScreen(
+                        selected = theme,
+                        onSelect = home::setTheme,
+                        onBack = { if (currentPage() == AppearanceRoute) navigateBack() },
+                        saving = saving,
+                    )
+                }
+                is LanguageRoute -> {
+                    LanguageScreen(onBack = { if (currentPage() == LanguageRoute) navigateBack() })
+                }
+                is ImportModeRoute -> {
+                    val mode = home.collectHomeState { it.importMode }
+                    val enabled = home.collectHomeState { it.importMode != null && !it.importModeSaving && !it.busy && it.access == PhotoAccess.Full }
+                    ImportModeScreen(
+                        selected = mode ?: ImportMode.AddOnly,
+                        onSelect = home::setImportMode,
+                        onBack = { if (currentPage() == ImportModeRoute) navigateBack() },
+                        enabled = enabled,
+                    )
+                }
+                is BluetoothSendRoute -> {
+                    val title = home.collectHomeState { state -> state.documents.firstOrNull { it.id == route.documentId }?.title }
+                    val transfer: BluetoothTransferViewModel = viewModel(factory = BluetoothTransferViewModel.Factory(app, route.documentId))
+                    BluetoothTransferScreen(
+                        viewModel = transfer,
+                        receiving = false,
+                        sendTitle = title,
+                        active = currentPage() == route,
+                        onClose = { _, _ ->
+                            if (currentPage() == route) navigateBack()
+                        },
+                    )
+                }
+                is BluetoothReceiveRoute -> {
+                    val transfer: BluetoothTransferViewModel = viewModel(factory = BluetoothTransferViewModel.Factory(app, null))
+                    LaunchedEffect(home, transfer) {
+                        val result = transfer.stateFlow.first { it.phase == BluetoothTransferPhase.Imported }
+                        result.documentId?.let { home.mirrorResult(it, result.mirrorFailed, notifyOnFailure = false) }
+                    }
+                    BluetoothTransferScreen(
+                        viewModel = transfer,
+                        receiving = true,
+                        sendTitle = null,
+                        active = currentPage() == BluetoothReceiveRoute,
+                        onClose = { openDocumentId, importedDocument ->
+                            if (currentPage() == BluetoothReceiveRoute) {
+                                importedDocument?.let {
+                                    home.mirrorResult(it.value, it.mirrorFailed, notifyOnFailure = false)
+                                }
+                                if (openDocumentId != null) home.reloadDocument(openDocumentId)
+                                else if (importedDocument != null) home.refreshDocumentList()
+                                navigateBack()
+                            }
+                        },
+                    )
+                }
+                is EditRoute -> {
+                    val editor: EditorViewModel = viewModel(factory = EditorViewModel.Factory(home.repository, app.codeLanguagePreferences, route))
+                    val wrapCode = home.collectHomeState { it.codeWrapSettings?.document == true }
+                    fun finishEditor(result: Saved<String>) {
+                        if (currentPage() != route) return
+                        val documentId = route.documentId ?: result.value
+                        focusManager.clearFocus(force = true)
+                        keyboard?.hide()
+                        controller.popBackStack()
+                        home.showSkippedImages(result.skippedImages)
+                        home.mirrorResult(documentId, result.mirrorFailed)
+                        home.reloadDocument(documentId)
+                        when (route.afterCreate) {
+                            AfterDocumentCreate.PickImages -> homeHandle["pickAfterCreate"] = documentId
+                            AfterDocumentCreate.ImportCandidates -> home.resumeCandidateImport(documentId, route.entryId)
+                            null -> Unit
+                        }
+                    }
+                    LaunchedEffect(editor) {
+                        val result = editor.stateFlow.first { it.saved != null }.saved
+                        if (result != null) finishEditor(result)
+                    }
+                    EditorScreen(
+                        viewModel = editor,
+                        repository = home.repository,
+                        wrapCode = wrapCode,
+                        active = currentPage() == route,
+                        onBack = {
+                            if (currentPage() == route) {
+                                val draft = editor.stateFlow.value
+                                val saved = draft.saved
+                                if (saved != null) finishEditor(saved)
+                                else if (!draft.busy) navigateBack()
+                            }
+                        },
+                    )
+                }
+            }
             SnackbarHost(snackbar, Modifier.align(androidx.compose.ui.Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = 24.dp))
         }
     }

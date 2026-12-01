@@ -8,9 +8,9 @@
 | --- | --- |
 | 点击桌面图标 | `MyDroidActivity` |
 | 点击下载通知 | `MyDroidActivity` |
-| Gallery 等应用通过 `ACTION_SEND` / `ACTION_SEND_MULTIPLE` 分享文件 | `ShareImportActivity` → `MyDroidActivity` → `SendListSelectorFragment` |
+| Gallery 等应用通过 `ACTION_SEND` / `ACTION_SEND_MULTIPLE` 分享文件 | `MyDroidActivity` → `SendListSelectorFragment` |
 
-`MyDroidActivity` 和 `ShareImportActivity` 均使用 `SplashTheme`，在 `super.onCreate()` 前调用 `installSplashScreen()`，再由 `postSplashScreenTheme` 切换到 `CustomModuleTheme`。
+`MyDroidActivity` 使用 `SplashTheme`，在 `super.onCreate()` 前调用 `installSplashScreen()`，再由 `postSplashScreenTheme` 切换到 `CustomModuleTheme`。
 
 ### Android 13+ 的图标显示偏好
 
@@ -27,7 +27,7 @@ Android 13（API 33）起，使用 `android:windowSplashScreenBehavior` 声明�
 
 `icon_preferred` 用于优先显示 Splash 图标，避免默认样式选择导致的纯色启动屏；调用方显式指定 `SPLASH_SCREEN_STYLE_EMPTY` 时仍可隐藏图标。版本限定目录中的 `SplashTheme` 保留相同的父主题与图标配置；Android 12L 及以下继续使用 `values` 的 [themes.xml](src/main/res/values/themes.xml)，不使用 API 33 的属性。
 
-外部分享直接启动 `ShareImportActivity`，导入期间由 `activity_import.xml` 显示进度。
+外部分享由 `MyDroidActivity` 接收，导入期间显示宿主进度。
 
 ### 排查与设备验收
 

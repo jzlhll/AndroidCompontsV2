@@ -1,5 +1,6 @@
 package com.allan.androidlearning.refresh
 
+import androidx.navigation.fragment.findNavController
 import android.content.Context
 import android.view.LayoutInflater
 import androidx.viewbinding.ViewBinding
@@ -8,7 +9,6 @@ import com.allan.classnameanno.EntryFrgName
 import com.au.module_android.click.onClick
 import com.au.module_androidui.selectlist.SimpleItem
 import com.au.module_androidui.selectlist.SimpleListFragment
-import com.au.module_androidui.ui.FragmentShellActivity
 
 @EntryFrgName
 class SmartRefreshLayoutTestFragment(
@@ -17,7 +17,7 @@ class SmartRefreshLayoutTestFragment(
 
     private val _items = listOf<Item>(
         Item("常规可以拉动主界面并显示刷新按钮") {
-            FragmentShellActivity.start(requireActivity(), RefreshRcvFragment::class.java)
+            findNavController().navigate(com.allan.androidlearning.R.id.refreshRcvFragment)
         },
         Item("常规可以拉动主界面并显示刷新布局") {
         },

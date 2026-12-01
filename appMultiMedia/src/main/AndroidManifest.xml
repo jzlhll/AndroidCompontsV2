@@ -48,18 +48,18 @@
         android:theme="@style/CustomModuleTheme">
         <activity
             android:name=".MediaGalleryActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <activity
+        <activity-alias
             android:name=".ScreenEffectActivity"
-            android:theme="@style/TranslucentActivityTheme"
-            android:exported="true">
-        </activity>
+            android:targetActivity=".MediaGalleryActivity"
+            android:exported="true" />
     </application>
 
 </manifest>

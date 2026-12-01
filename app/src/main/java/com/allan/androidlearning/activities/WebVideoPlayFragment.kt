@@ -1,5 +1,6 @@
 package com.allan.androidlearning.activities
 
+import androidx.navigation.fragment.findNavController
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -7,7 +8,6 @@ import androidx.lifecycle.lifecycleScope
 import com.allan.androidlearning.R
 import com.allan.classnameanno.EntryFrgName
 import com.au.module_android.click.onClick
-import com.au.module_androidui.ui.FragmentShellActivity
 import com.au.module_android.log.logd
 import kotlinx.coroutines.launch
 
@@ -21,15 +21,15 @@ class WebVideoPlayFragment : MyBridgeFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         root.findViewById<Button>(R.id.startEchartsHtmlBtn).onClick {
-            FragmentShellActivity.start(requireContext(), WebEChartsHtmlRtcRecordFragment::class.java)
+            findNavController().navigate(com.allan.androidlearning.R.id.webEChartsHtmlRtcRecordFragment)
         }
 
         root.findViewById<Button>(R.id.startEchartsSoftWebViewBtn).onClick {
-            FragmentShellActivity.start(requireContext(), WebEChartsWebViewSoftRecordFragment::class.java)
+            findNavController().navigate(com.allan.androidlearning.R.id.webEChartsWebViewSoftRecordFragment)
         }
 
         root.findViewById<Button>(R.id.startEchartsBitmapBtn).onClick {
-            FragmentShellActivity.start(requireContext(), WebEChartsGetDataUrlBitmapFragment::class.java)
+            findNavController().navigate(com.allan.androidlearning.R.id.webEChartsGetDataUrlBitmapFragment)
         }
 
         lifecycleScope.launch {

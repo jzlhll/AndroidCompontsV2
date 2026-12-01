@@ -1,106 +1,46 @@
 package com.allan.androidlearning
 
-import android.annotation.SuppressLint
+import android.content.pm.ActivityInfo
+import com.au.module_androidui.ui.AbsNav2Activity
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
-import android.view.ViewGroup
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.lifecycleScope
-import com.allan.androidlearning.activities.FontTestFragment
-import com.allan.androidlearning.activities.LiveDataFragment
 import com.allan.androidlearning.crashtest.debugEntryActivityCreateCrash
 import com.allan.androidlearning.crashtest.debugEntryActivityPostMainThreadCrash
-import com.allan.androidlearning.databinding.ActivityEntryBinding
 import com.au.module_android.Globals
-import com.au.module_android.click.onClick
-import com.au.module_androidui.ui.FragmentShellActivity
-import com.au.module_androidui.ui.bindings.BindingActivity
-import com.au.module_android.utils.getScreenFullSize
-import com.au.module_android.log.logd
-import com.au.module_android.utils.ViewBackgroundBuilder
-import com.au.module_android.utils.dp
 import com.au.module_androidui.toast.MyToastUtil
-import com.au.module_androidui.widget.BgBuildCustomFontText
-import com.au.module_androidui.widget.CustomButton
-import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import androidx.core.graphics.toColorInt
-import com.au.module_android.isNightMode
-import com.au.module_nested.smartrefresher.setSimpleLoadingHeader
 
-class EntryActivity : BindingActivity<ActivityEntryBinding>() {
-
-    var mHelper : EntryHelper = EntryHelper(AnotherData(), this)
-
-    @SuppressLint("MissingSuperCall")
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        logd { "onNewIntent $intent" }
-        setIntent(intent)
-    }
-
+class EntryActivity : AbsNav2Activity(R.layout.activity_nav_host, R.id.pageNavHost) {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-
+        navController.addOnDestinationChangedListener { _, page, _ ->
+            requestedOrientation = when (page.id) {
+                R.id.entryHomeFragment -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
+        }
         debugEntryActivityCreateCrash()
         debugEntryActivityPostMainThreadCrash()
-        mHelper.test()
+        EntryHelper(AnotherData(), this).test()
+        if (savedInstanceState == null) openRequestedPage(intent)
+    }
 
-        binding.refreshLayout.apply {
-            setSimpleLoadingHeader()
-            setEnableLoadMore(false)
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openRequestedPage(intent)
+    }
+
+    private fun openRequestedPage(intent: Intent) {
+        val id = when (intent.getStringExtra("goto")) {
+            "LiveData" -> R.id.liveDataFragment
+            "FontTest" -> R.id.fontTestFragment
+            else -> return
         }
-
-        setSupportActionBar(findViewById(R.id.toolbar))
-
-        val goto = intent?.getStringExtra("goto")
-        logd { "goto $goto" }
-
-        val entry = EntryList()
-        val entryList = entry.getEntryList().toMutableList()
-        entryList.also {
-            it.forEach { item ->
-                val fragmentClass = item.first
-                val entryData = item.second
-
-                val btn = CustomButton(this)
-                btn.setPadding(8.dp, 4.dp, 8.dp, 4.dp)
-                val bgBuilder = ViewBackgroundBuilder()
-                if (entryData.backgroundColor.isNotEmpty()) {
-                    bgBuilder.setBackground(entryData.backgroundColor.toColorInt())
-                } else {
-                    val isDark = isNightMode()
-                    bgBuilder.setBackground(if (isDark) "#333333".toColorInt() else "#eeeeee".toColorInt())
-                }
-                bgBuilder.setCornerRadius(6f.dp)
-
-                btn.background = bgBuilder.build()
-                btn.text = entryData.customName.ifEmpty { fragmentClass.simpleName.replace("Fragment", "") }
-                if (entryData.textColor.isNotEmpty()) {
-                    btn.setTextColor(entryData.textColor.toColorInt())
-                }
-                btn.onClick {
-                    FragmentShellActivity.start(this, fragmentClass)
-                }
-                binding.buttonsHost.addView(btn, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            }
-
-            entry.getAutoEnterClass()?.let{ cls->
-                lifecycleScope.launch {
-                    delay(500)
-                    FragmentShellActivity.start(this@EntryActivity, cls)
-                }
-            }
-        }
-
-        if (goto == "LiveData") {
-            FragmentShellActivity.start(this, LiveDataFragment::class.java)
-        } else if (goto == "FontTest") {
-            FragmentShellActivity.start(this, FontTestFragment::class.java)
-        }
+        navController.navigate(id)
     }
 }
 

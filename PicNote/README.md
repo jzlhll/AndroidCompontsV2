@@ -4,7 +4,7 @@
 
 本地图片与 Markdown 文档工具。用户收集截图、添加文字并调整节点顺序，文档页直接展示这些素材组成的图文笔记。
 
-仅支持 Android 12（API 31）及以上，采用 Compose 单 `MainActivity : AppCompatActivity` + Navigation 3。手动选图使用无需图片库权限的 Photo Picker；用户另行授予完整图片权限后，每次进入前台比较仅含 URI 与加入时间的快照，提取最新新增图片。授权用途弹窗仅主动提示一次，之后从首页图片权限旁的小箭头进入；不实现悬浮窗或后台截图监听。选图后通过 PasteHub AAR 转为质量常量 90 的 WebP，保存到私有 files 目录并持久化源 URI 映射。
+仅支持 Android 12（API 31）及以上，采用 Compose 单 `MainActivity : AbsNav2Activity` + Fragment Navigation 2。手动选图使用无需图片库权限的 Photo Picker；用户另行授予完整图片权限后，每次进入前台比较仅含 URI 与加入时间的快照，提取最新新增图片。授权用途弹窗仅主动提示一次，之后从首页图片权限旁的小箭头进入；不实现悬浮窗或后台截图监听。选图后通过 PasteHub AAR 转为质量常量 90 的 WebP，保存到私有 files 目录并持久化源 URI 映射。
 
 完整图片权限下，待选面板“添加”左侧提供模式入口；三种模式为只添加、添加后删除原图、添加并删除本批全部，选择后立即持久化。第 3 种每次添加前确认整批范围；选中图片完成本地保存后才请求系统删除。手动 Photo Picker 继续只添加图片。具体规则见 [03-程序界面设计.md](03-程序界面设计.md)。
 
@@ -14,7 +14,7 @@
 
 与 agit 共用 Black、White、Dracula、Sage、Alucard 颜色方案及按钮样式，默认 Sage，可从文档抽屉底部切换并保存；外观单选按钮与主题名称间距为 8dp。Alucard 参考 Notepadmm 的同名浅色主题。抽屉始终显示“我的文档”和“＋新建”；教程只初始化一次，删除后不自动补回。
 
-`PicNoteApplication` 继承 `CommonInitApplication`，接入公共初始化、日志、异常处理和前后台通知。业务导航保持单 `MainActivity : AppCompatActivity` + Navigation 3；图片选择复用公共模块提供的纯 Compose 入口，不依赖 Fragment。
+`PicNoteApplication` 继承 `CommonInitApplication`，接入公共初始化、日志、异常处理和前后台通知。业务导航保持单 `MainActivity : AbsNav2Activity` + Fragment Navigation 2；图片选择复用公共模块提供的纯 Compose 入口，不依赖 Fragment。
 
 图片检查仅由应用进入前台触发，顶栏不提供刷新入口。公共日志按 `startupId` 和 `foreground_enter` 序号记录进入次数，窗口焦点与多窗口回调另行记录，便于核对窗口模式。引言以灰字显示，节点卡文字 padding 统一见 [05-节点设计.md](05-节点设计.md) 的“节点文字 padding”表；Markdown 导出为 `>` 引用。
 

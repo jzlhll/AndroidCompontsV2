@@ -1,5 +1,6 @@
 package com.allan.androidlearning.androidui
 
+import androidx.navigation.fragment.findNavController
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Color
@@ -14,7 +15,6 @@ import com.allan.androidlearning.databinding.FragmentAndroidUi2Binding
 import com.allan.androidlearning.databinding.FragmentDialogEditBinding
 import com.au.module_android.isNightMode
 import com.au.module_android.click.onClick
-import com.au.module_androidui.ui.FragmentShellActivity
 import com.au.module_androidui.ui.base.IBaseDialog
 import com.au.module_androidui.ui.base.findDialog
 import com.au.module_androidui.ui.bindings.BindingFragment
@@ -136,7 +136,7 @@ class AndroidUi2Fragment : BindingFragment<FragmentAndroidUi2Binding>() {
 
     fun selectList() {
         binding.androidUiSelectList.onClick {
-            FragmentShellActivity.start(requireContext(), CoroutineFragment::class.java)
+            findNavController().navigate(com.allan.androidlearning.R.id.coroutineFragment)
         }
     }
 

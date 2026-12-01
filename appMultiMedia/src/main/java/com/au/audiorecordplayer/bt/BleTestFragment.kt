@@ -7,15 +7,12 @@ import android.content.Context
 import android.os.Bundle
 import androidx.annotation.EmptySuper
 import androidx.annotation.MainThread
-import androidx.core.os.bundleOf
 import com.au.audiorecordplayer.bt.ble.BleSubFragment
 import com.au.audiorecordplayer.bt.trandition.BtClassicSubFragment
 import com.au.audiorecordplayer.databinding.BtBleBinding
 import com.au.module_android.Globals
 import com.au.module_android.click.onClick
-import com.au.module_androidui.ui.FragmentShellActivity
 import com.au.module_androidui.ui.bindings.BindingFragment
-import com.au.module_androidui.ui.views.YourToolbarInfo
 import com.au.module_android.utils.gone
 import com.au.module_android.utils.visible
 import com.au.module_simplepermission.BtPermissionHelp
@@ -24,20 +21,12 @@ class BleTestFragment : BindingFragment<BtBleBinding>() {
     companion object {
         const val IS_BLE = "is_ble"
 
-        fun start(context: Context, isBle: Boolean) {
-            FragmentShellActivity.start(context, BleTestFragment::class.java,
-                bundleOf(IS_BLE to isBle)
-            )
-        }
     }
 
     private val isBle by lazy {
         arguments?.getBoolean(IS_BLE) ?: false
     }
 
-    override fun toolbarInfo(): YourToolbarInfo? {
-        return YourToolbarInfo.Defaults(title = if(isBle) "BLE蓝牙" else "经典蓝牙")
-    }
 
     val blePermissionHelp = BtPermissionHelp(this)
 
@@ -47,6 +36,8 @@ class BleTestFragment : BindingFragment<BtBleBinding>() {
 
     @SuppressLint("MissingPermission")
     override fun onBindingCreated(savedInstanceState: Bundle?) {
+        binding.pageToolbar.title = if(isBle) "BLE蓝牙" else "经典蓝牙"
+        binding.pageToolbar.setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
         subFragment = AbsSubBleTestFragment.build(isBle)
 
         if (isBle) {

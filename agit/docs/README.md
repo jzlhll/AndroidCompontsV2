@@ -29,7 +29,7 @@ AGit 是一个 Android Git 客户端。使用 Personal Access Token 克隆 GitHu
 
 ## 架构与语言
 
-应用模块为 `agit`。唯一业务宿主为 `MainActivity : ComponentActivity`，页面使用 Material 3 Compose，Navigation 3 管理可保存的类型化返回栈，`NavEntry` 管理页面 ViewModel 与可保存状态。Koin 注册数据层与 ViewModel；界面通过 `collectAsStateWithLifecycle` 收集 StateFlow，业务通过公开方法接收用户操作。详细实现见 [architecture.md](architecture.md)。
+应用模块为 `agit`。唯一业务宿主为 `MainActivity : AbsNav2Activity`，页面使用 Material 3 Compose，Fragment Navigation 2 管理返回栈，目的地 Fragment 持有页面 ViewModel 和可保存状态。Koin 注册数据层与 ViewModel；界面通过 `collectAsStateWithLifecycle` 收集 StateFlow，业务通过公开方法接收用户操作。详细实现见 [architecture.md](architecture.md)。
 
 界面、异常提示、Toast 和操作结果使用 `strings.xml`：`values` 为英语，`values-zh-rCN` 为简体中文；系统应用语言列表只声明英语和简中。操作日志固定使用英文。
 

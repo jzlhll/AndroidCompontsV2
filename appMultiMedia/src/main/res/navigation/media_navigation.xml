@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/media_navigation"
+    app:startDestination="@id/mediaGalleryFragment">
+    <fragment android:id="@+id/mediaGalleryFragment" android:name="com.au.audiorecordplayer.MediaGalleryFragment" />
+    <fragment android:id="@+id/audioRecorderTestFragment" android:name="com.au.audiorecordplayer.AudioRecorderTestFragment" />
+    <fragment android:id="@+id/audioPlayerTestFragment" android:name="com.au.audiorecordplayer.AudioPlayerTestFragment" />
+    <fragment android:id="@+id/bleTestFragment" android:name="com.au.audiorecordplayer.bt.BleTestFragment" />
+    <fragment android:id="@+id/camera1Fragment" android:name="com.au.audiorecordplayer.cam1.Camera1Fragment" />
+    <fragment android:id="@+id/camera2Fragment" android:name="com.au.audiorecordplayer.cam2.Camera2Fragment" />
+    <fragment android:id="@+id/cameraXFragment" android:name="com.au.audiorecordplayer.camx.CameraXFragment" />
+    <fragment android:id="@+id/drawTestFragment" android:name="com.au.audiorecordplayer.draws.DrawTestFragment" />
+    <fragment android:id="@+id/returnYourFaceFragment" android:name="com.au.audiorecordplayer.imgprocess.ReturnYourFaceFragment" />
+    <fragment android:id="@+id/transparentParticleFragment" android:name="com.au.audiorecordplayer.particle.TransparentParticleFragment" />
+    <dialog android:id="@+id/particleOverlay" android:name="com.au.audiorecordplayer.ParticleOverlayDialog" />
+    <dialog android:id="@+id/screenEffectOverlay" android:name="com.au.audiorecordplayer.ScreenEffectDialog" />
+</navigation>

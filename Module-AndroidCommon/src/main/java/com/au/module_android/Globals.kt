@@ -1,7 +1,6 @@
 package com.au.module_android
 
 //import com.github.gzuliyujiang.oaid.DeviceIdentifier
-import android.app.Activity
 import android.app.Application
 import android.graphics.drawable.Drawable
 import android.os.Handler
@@ -93,26 +92,7 @@ object Globals {
      */
     val firstInitialOnCreateData = NoStickLiveData<Any>()
 
-    val activityList: ArrayList<Activity>
-        get() = internalActivityList
-
-    val topActivity:Activity?
-        get() = activityList.lastOrNull()
-
-    //内部参数
     lateinit var internalApp: Application
-    private val internalActivityList = ArrayList<Activity>(8)
-
-    /**
-     * 退出某个activity
-     */
-    fun finishActivity(clz:Class<out Activity>) {
-        activityList.forEach {
-            if (it.javaClass == clz) {
-                it.finish()
-            }
-        }
-    }
 
     private fun createBackgroundHandler() : Handler {
         val handlerThread = HandlerThread("app-major-bg-thread")

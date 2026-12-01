@@ -7,14 +7,14 @@ import android.view.ViewGroup
 import androidx.annotation.EmptySuper
 import androidx.viewbinding.ViewBinding
 import com.au.module_androidui.ui.createViewBinding
-import com.au.module_androidui.ui.views.ViewToolbarFragment
+import com.au.module_androidui.ui.views.ViewFragment
 
 /**
  * @author Allan
  * Date: 2023/7/10
  * Description 基础Fragment的通用
  */
-abstract class BindingFragment<VB: ViewBinding> : ViewToolbarFragment() {
+abstract class BindingFragment<VB: ViewBinding> : ViewFragment() {
     lateinit var binding:VB private set
 
     /**

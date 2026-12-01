@@ -1,7 +1,6 @@
 package com.au.module_nested.fragments
 
 import android.os.Bundle
-import android.view.View
 import android.widget.FrameLayout
 import androidx.annotation.CallSuper
 import androidx.viewbinding.ViewBinding
@@ -39,7 +38,6 @@ abstract class AbsNestedIndicatorFragment<Void, ContentVB:ViewBinding> : Binding
         //子类实现，添加 refresher的setOnRefreshAction
         binding.root.refresher.setOnRefreshAction(onRefreshAction())
 
-        binding.myToolbar.visibility = if (hasToolbar()) View.VISIBLE else View.GONE
     }
 
     fun setEnableRandomColor(enable:Boolean, pullColor:Int = Colors.sPullDownColor, refreshingColors:IntArray? = Colors.loadingColors()) {
@@ -55,5 +53,4 @@ abstract class AbsNestedIndicatorFragment<Void, ContentVB:ViewBinding> : Binding
      */
     abstract fun isFakeRefresh(): Boolean
 
-    abstract fun hasToolbar(): Boolean
 }

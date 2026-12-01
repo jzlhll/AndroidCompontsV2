@@ -30,6 +30,8 @@ android {
 kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
 
 dependencies {
+    implementation(project(":Module-AndroidUi"))
+    implementation(project(":Module-AndroidUiEx"))
     implementation(project(":Module-AndroidCommon"))
     implementation(childMonitorLibs.room.runtime)
     implementation(childMonitorLibs.sqlite.bundled)
@@ -44,9 +46,6 @@ dependencies {
     implementation(childMonitorLibs.activity.compose)
     implementation(childMonitorLibs.lifecycle.runtime.compose)
     implementation(childMonitorLibs.lifecycle.viewmodel.compose)
-    implementation(childMonitorLibs.lifecycle.viewmodel.navigation3)
-    implementation(childMonitorLibs.navigation3.runtime)
-    implementation(childMonitorLibs.navigation3.ui)
     implementation(childMonitorLibs.serialization.json)
     implementation(childMonitorLibs.coroutines.android)
     implementation(childMonitorLibs.camera.camera2)

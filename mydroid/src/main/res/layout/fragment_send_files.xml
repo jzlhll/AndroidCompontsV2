@@ -20,7 +20,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="0dp"/>
 
-            <com.au.module_androidui.widget.CustomToolbar
+            <com.google.android.material.appbar.MaterialToolbar
                 app:title="@string/app_file_send"
                 android:id="@+id/toolbar"
                 app:titleCentered="true"

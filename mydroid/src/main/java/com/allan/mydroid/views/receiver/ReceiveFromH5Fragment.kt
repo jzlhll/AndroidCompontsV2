@@ -1,6 +1,5 @@
 package com.allan.mydroid.views.receiver
 
-import android.graphics.Color
 import android.os.Bundle
 import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
@@ -23,7 +22,6 @@ import com.au.module_android.log.logdNoFile
 import com.au.module_android.simpleflow.StatusState
 import com.au.module_android.utils.launchRepeatOnStarted
 import com.au.module_android.utilsmedia.getExternalFreeSpace
-import com.au.module_androidui.ui.ToolbarMenuManager
 import com.au.module_androidui.ui.base.ImmersiveMode
 import com.au.module_gson.toGsonString
 import org.koin.android.ext.android.get
@@ -64,9 +62,11 @@ class ReceiveFromH5Fragment : AbsLiveFragment<FragmentReceiveFromH5Binding>() {
             insets
         }
 
-        ToolbarMenuManager(viewLifecycleOwner, binding.toolbar, R.menu.menu_more, Color.WHITE) { item ->
+        binding.toolbar.inflateMenu(R.menu.menu_more)
+        binding.toolbar.setOnMenuItemClickListener { item ->
             if (item.itemId == R.id.more) animateExportHistory(true)
-        }.showMenu()
+            true
+        }
 
         setupExportHistory(savedInstanceState)
 

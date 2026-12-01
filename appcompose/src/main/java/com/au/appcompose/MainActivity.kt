@@ -1,11 +1,8 @@
 package com.au.appcompose
 
-import android.net.Uri
-import android.os.Bundle
+import com.au.module_androiduiex.ui.ComposeViewFragment
+import com.au.module_androidui.ui.AbsNav2Activity
 import android.util.Log
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,7 +20,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.KeyboardType.Companion.Uri
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -34,31 +30,27 @@ import com.au.appcompose.ui.theme.AndroidCompontsTheme
 import com.au.appcompose.ui.theme.uiPaddingEdge
 import kotlinx.coroutines.delay
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AbsNav2Activity(R.layout.activity_nav_host, R.id.pageNavHost)
+
+class ComposeDemoFragment : ComposeViewFragment() {
     companion object {
         private const val TAG = "MainActivity"
     }
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+    @Composable
+    override fun ScreenContent() {
+        val systemUiDp = getStatusBarHeight()
+        val navUiDp = getNavigationBarHeight()
+        val pair = getScreenDpValue()
+        Log.d(TAG, "onCreate: pair ${pair.first} ${pair.second} systemUIHeightDp ${systemUiDp.value} navUiDp $navUiDp")
 
-        Log.d(TAG, "onCreate: ")
-
-        setContent {
-            val systemUiDp = getStatusBarHeight()
-            val navUiDp = getNavigationBarHeight()
-            val pair = getScreenDpValue()
-            Log.d(TAG, "onCreate: pair ${pair.first} ${pair.second} systemUIHeightDp ${systemUiDp.value} navUiDp $navUiDp")
-
-            AndroidCompontsTheme {
-                Scaffold( modifier = Modifier.fillMaxSize()) { innerPaddingValues ->
-                    MainUi(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPaddingValues)
-                    )
-                }
+        AndroidCompontsTheme {
+            Scaffold( modifier = Modifier.fillMaxSize()) { innerPaddingValues ->
+                MainUi(
+                    name = "Android",
+                    modifier = Modifier.padding(innerPaddingValues)
+                )
             }
         }
     }

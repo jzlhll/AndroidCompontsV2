@@ -1,15 +1,12 @@
 package com.au.module_androidui.ui
 
-import android.app.Activity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
-import androidx.fragment.app.Fragment
 import androidx.viewbinding.ViewBinding
-import com.au.module_android.Globals
 import com.au.module_androidui.ui.base.ImmersiveMode
 import java.lang.reflect.ParameterizedType
 
@@ -94,52 +91,6 @@ fun <T : ViewBinding> createViewBindingT2(self: Class<*>, inflater: LayoutInflat
             ViewGroup::class.java,
             Boolean::class.java
         ).invoke(null, inflater, null, false) as T
-    }
-}
-
-/**
- * 如果是我们框架的代码，则可以用Fragment的来判断
- */
-fun findCustomFragmentGetActivity(customFragment: Class<*>): Activity? {
-    val found = Globals.activityList.find {
-        it.javaClass == FragmentShellActivity::class.java && (it as FragmentShellActivity).fragmentClass == customFragment
-    }
-    return found
-}
-
-/**
- * 退出某个fragment承载的activity
- */
-fun finishFragment(clz: Class<out Fragment>) {
-    Globals.activityList.forEach {
-        if (it is FragmentShellActivity && it.fragmentClass == clz) {
-            it.finish()
-        }
-    }
-}
-
-/**
- * 退出多个fragment承载的activity
- */
-fun finishFragments(classList: List<Class<out Fragment>>) {
-    Globals.activityList.forEach {
-        if (it is FragmentShellActivity) {
-            val fragmentClass = it.fragmentClass
-            if (fragmentClass != null && classList.contains(fragmentClass)) {
-                it.finish()
-            }
-        }
-    }
-}
-
-/**
- * 退出某个AbsFragment承载的activity
- */
-fun finishAbsFragment(clz: Class<out Fragment>) {
-    Globals.activityList.forEach {
-        if (it is FragmentShellActivity && clz.isAssignableFrom(it.fragmentClass)) {
-            it.finish()
-        }
     }
 }
 

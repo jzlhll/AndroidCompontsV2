@@ -30,8 +30,6 @@ import androidx.lifecycle.Lifecycle
 import org.koin.android.ext.android.get
 
 class MyDroidAllFragment : ComposeViewFragment() {
-    override var customBackActionEnable = false
-
     private var mIp: String? = null
     private var connectJob: Job? = null
     private val ipState = mutableStateOf<String?>(null)

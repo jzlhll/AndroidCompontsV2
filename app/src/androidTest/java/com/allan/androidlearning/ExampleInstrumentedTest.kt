@@ -2,11 +2,9 @@ package com.allan.androidlearning
 
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.au.module_android.Globals
 import com.au.module_gson.fromGson
 import com.au.module_gson.fromGsonList
 import com.au.module_gson.toGsonString
-import com.au.module_android.utils.asOrNull
 import com.au.module_android.log.logd
 
 import org.junit.Test
@@ -47,12 +45,5 @@ class ExampleInstrumentedTest {
         val revertList2 = listStr.fromGsonList(Bean::class.java)
 
         logd { "beans1 $bean1Str bean2str $bean2Str $listStr $revertList" }
-    }
-
-    @Test
-    fun testColorful() {
-        Globals.topActivity.asOrNull<EntryActivity>()?.apply {
-
-        }
     }
 }

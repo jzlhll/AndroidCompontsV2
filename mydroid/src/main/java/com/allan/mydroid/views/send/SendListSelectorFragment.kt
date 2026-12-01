@@ -1,6 +1,5 @@
 package com.allan.mydroid.views.send
 
-import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -24,7 +23,6 @@ import com.au.module_android.utilsmedia.ExtensionMimeUtil
 import com.au.module_androidui.dialogs.ConfirmBottomSingleDialog
 import com.au.module_androidui.toast.MyToastUtil
 import com.au.module_androidui.R as AndroidUiR
-import com.au.module_androidui.ui.ToolbarMenuManager
 import com.au.module_androidui.ui.base.ImmersiveMode
 import com.au.module_androidui.ui.bindings.BindingFragment
 import com.au.module_imagecompressed.multiPickForResult
@@ -40,8 +38,6 @@ import kotlinx.coroutines.cancelAndJoin
 import org.koin.android.ext.android.inject
 
 class SendListSelectorFragment : BindingFragment<FragmentSendListSelectorBinding>() {
-    override var customBackActionEnable = false
-
     private val shareInRepository: GlobalShareInRepoObj by inject()
     companion object {
         const val KEY_AUTO_ENTER_SEND_VIEW = "key_auto_import"
@@ -124,29 +120,6 @@ class SendListSelectorFragment : BindingFragment<FragmentSendListSelectorBinding
         return String.format(fmt, mDelayTime)
     }
 
-    private val menuMgr get() = ToolbarMenuManager(
-            viewLifecycleOwner, binding.toolbar,
-            R.menu.menu_next,
-            Color.WHITE
-        ) { menuItem ->
-            when (menuItem.itemId) {
-                R.id.next -> {
-                    when (common.isEmpty()) {
-                        false -> {
-                            jumpIntoMyDroidSend()
-                        }
-                        else -> {
-                            MyToastUtil.toastOnBottom(
-                                getString(R.string.empty_file_prompt),
-                                iconResId = AndroidUiR.drawable.ic_warning,
-                                viewGroup = requireActivity().window.decorView as? ViewGroup,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
     private fun jumpIntoMyDroidSend() {
         mAutoNextJob?.cancel()
         if (!viewLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
@@ -217,7 +190,32 @@ class SendListSelectorFragment : BindingFragment<FragmentSendListSelectorBinding
             }
         }
 
-        menuMgr.showMenu()
+        binding.toolbar.inflateMenu(R.menu.menu_next)
+        binding.toolbar.menu.findItem(R.id.next).apply {
+            title = android.text.SpannableString(title).also { text ->
+                text.setSpan(android.text.style.ForegroundColorSpan(android.graphics.Color.WHITE), 0, text.length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        binding.toolbar.setOnMenuItemClickListener { menuItem ->
+            when (menuItem.itemId) {
+                R.id.next -> {
+                    when (common.isEmpty()) {
+                        false -> {
+                            jumpIntoMyDroidSend()
+                        }
+                        else -> {
+                            MyToastUtil.toastOnBottom(
+                                getString(R.string.empty_file_prompt),
+                                iconResId = AndroidUiR.drawable.ic_warning,
+                                viewGroup = requireActivity().window.decorView as? ViewGroup,
+                            )
+                        }
+                    }
+                }
+            }
+            true
+        }
 
         common.onCreated()
         binding.selectBtn.onClick {

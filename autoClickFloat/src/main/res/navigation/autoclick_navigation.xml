@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/autoclick_navigation"
+    app:startDestination="@id/allFeaturesFragment">
+    <fragment android:id="@+id/allFeaturesFragment" android:name="com.allan.autoclickfloat.activities.startup.AllFeaturesFragment" />
+    <fragment android:id="@+id/permissionsRequestFragment" android:name="com.allan.autoclickfloat.activities.startup.PermissionsRequestFragment" />
+    <fragment android:id="@+id/autoFsScreenOnFragment" android:name="com.allan.autoclickfloat.activities.autofs.AutoFsScreenOnFragment" />
+    <fragment android:id="@+id/autoStartAlarmFragment" android:name="com.allan.autoclickfloat.activities.autofs.AutoStartAlarmFragment" />
+    <fragment android:id="@+id/autoContinuousClickActivityFragment" android:name="com.allan.autoclickfloat.activities.autooneclick.AutoContinuousClickActivityFragment" />
+    <fragment android:id="@+id/nongyaoFragment" android:name="com.allan.autoclickfloat.activities.nongyao.NongyaoFragment" />
+    <fragment android:id="@+id/recordProjectsAllFragment" android:name="com.allan.autoclickfloat.activities.recordprojects.RecordProjectsAllFragment" />
+    <fragment android:id="@+id/recordOneProjectFragment" android:name="com.allan.autoclickfloat.activities.recordprojects.RecordOneProjectFragment" />
+    <fragment android:id="@+id/allAppListFragment" android:name="com.allan.autoclickfloat.activities.recordprojects.AllAppListFragment" />
+    <include app:graph="@navigation/log_navigation" />
+</navigation>

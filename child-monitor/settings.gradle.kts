@@ -28,3 +28,15 @@ rootProject.name = "ChildMonitor"
 include(":androidApp")
 include(":Module-AndroidCommon")
 project(":Module-AndroidCommon").projectDir = file("../Module-AndroidCommon")
+
+include(":Module-AndroidUi")
+project(":Module-AndroidUi").projectDir = file("../Module-AndroidUi")
+
+include(":Module-AndroidUiEx")
+project(":Module-AndroidUiEx").projectDir = file("../Module-AndroidUiEx")
+
+include(":Module-AndroidColor")
+project(":Module-AndroidColor").projectDir = file("../Module-AndroidColor")
+
+include(":Module-AuSimplePermission")
+project(":Module-AuSimplePermission").projectDir = file("../Module-AuSimplePermission")
