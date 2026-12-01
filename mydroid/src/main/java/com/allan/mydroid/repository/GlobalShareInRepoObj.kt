@@ -11,6 +11,8 @@ import com.allan.mydroid.beansinner.groupImportBatches
 import com.au.module_android.Globals
 import com.au.module_android.log.logdNoFile
 import com.au.module_android.utils.withIOThread
+import com.au.module_android.utilsmedia.SharedFileImporter
+import com.au.module_android.utilsmedia.formatBytes
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.au.module_cached.AppDataStore.globalDataStore
@@ -31,7 +33,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import com.au.module_android.utilsmedia.formatBytes
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.au.module_cached.AppDataStore
@@ -183,6 +184,7 @@ class GlobalShareInRepoObj(
             val importedAt = System.currentTimeMillis()
             val copiedFiles = mutableListOf<File>()
             val selected = uris.distinct()
+            val importer = if (from == FROM_SHARE_IN) SharedFileImporter(importDir) else null
             val rejected = mutableListOf<String>()
             val replacedBeans = mutableListOf<ShareInBean>()
             var committed = false
@@ -190,38 +192,23 @@ class GlobalShareInRepoObj(
                 for ((index, uri) in selected.withIndex()) {
                     val importKey = UUID.nameUUIDFromBytes("share:$uri".toByteArray(Charsets.UTF_8))
                         .toString().replace("-", "")
-                    // 分享副本的 URI 已改变，同时按原始来源标识匹配，兼容旧记录与跨入口重复导入。
-                    val replaced = next.filter { (key, bean) ->
-                        bean.sourceUriKey == importKey || key == importKey || bean.uri == uri
-                    }
-                    // uriUuid 标识同一来源的逻辑文件，批次标识隔离每次重新导入的下载结果。
-                    val uriUuid = replaced.values.firstOrNull()?.uriUuid ?: importKey
-                    var bean = ShareInBean.convert(uri, from, uriUuid).copy(importBatchId = batchId,
+                    var bean = ShareInBean.convert(uri, from, importKey).copy(importBatchId = batchId,
                         importedAt = importedAt, importOrder = index, sourceUriKey = importKey)
                     if (needPermission && !uriPermissionChecker.takeHostPermission(uri)) {
                         rejected += bean.name?.ifBlank { null } ?: uri.lastPathSegment ?: uri.toString()
                         continue
                     }
-                    if (from == FROM_SHARE_IN) {
-                        // 外部分享的读授权随来源任务结束，先保存独立副本再关闭导入页。
-                        check(importDir.isDirectory || importDir.mkdirs()) { "Cannot create import directory" }
-                        val target = File.createTempFile("import-", ".bin", importDir)
-                        copiedFiles.add(target)
-                        Globals.app.contentResolver.openInputStream(uri).use { input ->
-                            checkNotNull(input) { "Cannot open shared file" }
-                            target.outputStream().use { output ->
-                                val buffer = ByteArray(64 * 1024)
-                                while (true) {
-                                    currentCoroutineContext().ensureActive()
-                                    val count = input.read(buffer)
-                                    if (count == -1) break
-                                    output.write(buffer, 0, count)
-                                }
-                            }
-                        }
-                        bean = bean.copy(uri = Uri.fromFile(target), fileSize = target.length(),
-                            fileSizeStr = formatBytes(target.length()))
+                    if (importer != null) {
+                        val imported = importer.importFile(uri)
+                        imported.copiedFile?.let(copiedFiles::add)
+                        bean = bean.copy(uri = imported.uri, fileSize = imported.size, fileSizeStr = formatBytes(imported.size))
                     }
+                    // 同时匹配分享入口和实际读取的 URI，保留旧记录的下载标识。
+                    val replaced = next.filter { (key, item) ->
+                        item.sourceUriKey == importKey || key == importKey || item.uri == uri || item.uri == bean.uri
+                    }
+                    val previousId = replaced.values.firstOrNull()?.uriUuid
+                    if (previousId != null) bean = bean.copy(uriUuid = previousId)
                     replaced.forEach { (key, previous) ->
                         next.remove(key)
                         replacedBeans.add(previous)

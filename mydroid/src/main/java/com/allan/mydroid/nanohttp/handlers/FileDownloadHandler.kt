@@ -1,6 +1,7 @@
 package com.allan.mydroid.nanohttp.handlers
 
 import com.allan.mydroid.beansinner.FROM_PICKER
+import com.allan.mydroid.beansinner.FROM_SHARE_IN
 import com.allan.mydroid.beansinner.FROM_LOCAL
 import com.allan.mydroid.beansinner.ShareInBean
 import com.allan.mydroid.globals.nanoTempCacheMergedDir
@@ -9,6 +10,7 @@ import com.allan.mydroid.repository.GlobalShareInRepoObj
 import com.allan.mydroid.repository.UriPermissionChecker
 import com.au.module_android.Globals
 import com.au.module_android.log.logdNoFile
+import com.au.module_android.utilsmedia.isContentScheme
 import fi.iki.elonen.NanoHTTPD
 import fi.iki.elonen.NanoHTTPD.IHTTPSession
 import fi.iki.elonen.NanoHTTPD.Response
@@ -62,18 +64,34 @@ class FileDownloadHandler(private val aliveTrigger: IDroidServerAliveTrigger) : 
                 shareInRepository.startDownload(transferId, uriUuid, info.importBatchId, state = "stale")
                 return NanoHTTPD.newFixedLengthResponse(Response.Status.CONFLICT, MIME_PLAINTEXT, "File list changed")
             }
-            val fileSize = info.fileSize?.takeIf { it > 0 } ?: -1L
-            if (fileSize < 0 && info.from != FROM_PICKER) return fileSizeIs0Response()
             val uri = info.uri
             val filename = info.name ?: "file"
-            logdNoFile { "file Download1 $uri size:$fileSize" }
 
             if (!uriPermissionChecker.isHostThisUri(info)) {
                 logdNoFile { "file Download this uri is donot has permission." }
                 return newInternalErrorResponse("No permission yet todo translate.")
             }
-            val source = openDownloadInputStream(info)
+            val fileSize: Long
+            val source: InputStream
+            if (info.from == FROM_SHARE_IN && isContentScheme(uri)) {
+                // 原文件可能在导入后被修改，响应长度和内容取自本次打开的同一个描述符。
+                val descriptor = Globals.app.contentResolver.openAssetFileDescriptor(uri, "r")
+                    ?: return fileNotFoundResponse()
+                try {
+                    fileSize = descriptor.length
+                    source = descriptor.createInputStream()
+                } catch (e: Exception) {
+                    descriptor.close()
+                    throw e
+                }
+            } else {
+                fileSize = info.fileSize?.takeIf { it > 0 } ?: -1L
+                if (fileSize < 0 && info.from != FROM_PICKER) return fileSizeIs0Response()
+                source = openDownloadInputStream(info)
+            }
             transferStream = source
+            if (fileSize == 0L) return fileSizeIs0Response()
+            logdNoFile { "file Download1 $uri size:$fileSize" }
             // 提供方可能省略长度，先区分空文件，再按 HTTP 分块传输到 EOF。
             val inputStream = if (fileSize < 0) {
                 val buffered = source.buffered()
