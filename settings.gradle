@@ -76,6 +76,7 @@ include ':ClassNameAnnotations-ksp'
 include ':Module-Native'
 include ':Module-AndroidLogSystem'
 include ':mydroid'
+include ':frameplayer'
 include ':child-monitor'
 project(':child-monitor').projectDir = file('child-monitor/androidApp')
 include ':appMultiMedia'

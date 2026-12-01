@@ -5,7 +5,6 @@ import androidx.activity.OnBackPressedCallback
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.lifecycleScope
 import com.allan.mydroid.beansinner.ShareInBean
 import com.au.module_androidui.widget.AbsFullScreenPreviewView
 import eightbitlab.com.blurview.BlurTarget
@@ -16,7 +15,6 @@ class SendMediaPreview(
     private val blurTarget: BlurTarget,
 ) : DefaultLifecycleObserver {
     private val activity = fragment.requireActivity()
-    private val scope = fragment.viewLifecycleOwner.lifecycleScope
     private var preview: AbsFullScreenPreviewView? = null
     private val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -35,7 +33,6 @@ class SendMediaPreview(
         blurTarget.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         if (isVideo) {
             val videoPreview = SendVideoPreviewView(activity).apply {
-                scope = this@SendMediaPreview.scope
                 onHidden = ::onPreviewHidden
             }
             preview = videoPreview

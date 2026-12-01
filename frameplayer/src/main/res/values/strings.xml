@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Frame Player</string>
+    <string name="home_description">Choose a video to play it frame by frame.</string>
+    <string name="choose_video">Choose video</string>
+    <string name="importing_video">Copying video</string>
+    <string name="import_error">Could not import the video. Open it from the video picker or share it again.</string>
+    <string name="preview_close">Close preview</string>
+    <string name="preview_playback_speed">Playback speed</string>
+    <string name="preview_audio_track">Audio track</string>
+    <string name="preview_auto_play">Auto-play when opened</string>
+    <string name="preview_center_zoom">Centered zoom</string>
+    <string name="preview_next_frame_drag">Advance one frame or a small interval</string>
+    <string name="preview_next_ten_frames_drag">Advance ten frames or ten small intervals</string>
+    <string name="preview_back_ten_frames_drag">Go back ten frames or ten small intervals</string>
+    <string name="preview_drag_controls">Long press and drag to move controls</string>
+    <string name="preview_video_progress">%1$s / %2$s</string>
+    <string name="preview_video_error">Unable to play this video. The file may be unavailable or the format unsupported.</string>
+</resources>

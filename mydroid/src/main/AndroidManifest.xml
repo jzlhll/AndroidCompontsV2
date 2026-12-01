@@ -23,6 +23,7 @@
         <package android:name="com.au.audiorecordplayer" />
         <package android:name="com.au.agit" />
         <package android:name="com.allan.picnote" />
+        <package android:name="com.allan.frameplayer" />
     </queries>
 
     <!-- BLE IP 广播 + 雷达扫描所需蓝牙权限。-->

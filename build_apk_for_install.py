@@ -15,7 +15,7 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parent
 APP_PROJECTS = (
-    "app", "jobstudy", "autoClickFloat", "mydroid", "child-monitor",
+    "app", "jobstudy", "autoClickFloat", "mydroid", "frameplayer", "child-monitor",
     "appMultiMedia", "appcompose", "agit", "picnote",
 )
 ANDROID_LIBRARIES = (

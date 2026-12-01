@@ -1,22 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<merge xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#44000000"
     tools:viewBindingIgnore="true">
 
-    <include layout="@layout/exo_player_control_view" />
+    <ImageButton
+        android:id="@id/exo_play_pause"
+        style="@style/ExoStyledControls.Button.Center.PlayPause"
+        android:layout_gravity="center" />
 
-    <!-- Media3 按 ID 绑定两个原生选择器，设置菜单借用这两个锚点打开弹窗。 -->
-    <View
-        android:id="@id/exo_playback_speed"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_gravity="bottom|left"
-        android:visibility="invisible" />
-
-    <View
-        android:id="@id/exo_audio_track"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_gravity="bottom|left"
-        android:visibility="invisible" />
-</merge>
+    <ImageButton
+        android:id="@+id/videoCloseBtn"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="12dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/preview_close"
+        android:src="@drawable/ic_close_preview" />
+</FrameLayout>
