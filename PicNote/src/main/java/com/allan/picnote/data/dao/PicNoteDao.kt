@@ -20,8 +20,8 @@ interface PicNoteDao {
     @Query("SELECT id, document_id, sort_key, kind, body_markdown, title FROM nodes WHERE document_id = :documentId AND id = :nodeId")
     suspend fun node(documentId: String, nodeId: String): NodeEntity?
 
-    @Query("SELECT :nodeId IN (SELECT id FROM nodes WHERE document_id = :documentId ORDER BY sort_key, id LIMIT 2)")
-    suspend fun isFixedNode(documentId: String, nodeId: String): Boolean
+    @Query("SELECT id, document_id, sort_key, kind, body_markdown, title FROM nodes WHERE document_id = :documentId ORDER BY sort_key, id LIMIT 2")
+    suspend fun headerNodes(documentId: String): List<NodeEntity>
 
     @Query("SELECT id, node_id, document_id, sort_index, file_name, hash, width, height, source_uri FROM node_images WHERE document_id = :id ORDER BY sort_index, id")
     suspend fun images(id: String): List<NodeImageEntity>
@@ -39,8 +39,8 @@ interface PicNoteDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putImages(values: List<NodeImageEntity>)
 
-    @Query("UPDATE documents SET title = :title, updated_at = :time WHERE id = :id")
-    suspend fun updateDocumentTitle(id: String, title: String, time: Long)
+    @Query("UPDATE documents SET title = :title WHERE id = :id")
+    suspend fun updateDocumentTitle(id: String, title: String)
     @Query("UPDATE documents SET updated_at = :time WHERE id = :id")
     suspend fun touchDocument(id: String, time: Long)
     @Query("UPDATE nodes SET sort_key = :key WHERE id = :id")

@@ -66,7 +66,7 @@ import java.util.zip.ZipOutputStream
 data class Saved<T>(val value: T, val mirrorFailed: Boolean = false, val skippedImages: Int = 0)
 data class ImageDraft(val existing: NodeImageEntity? = null, val prepared: PreparedImage? = null, val id: String = existing?.id ?: UUID.randomUUID().toString(), val pendingRemoval: Boolean = false)
 data class HomeDocuments(val documents: List<DocumentSummary>, val content: DocumentContent?)
-data class EditableNode(val node: NodeEntity, val images: List<NodeImageEntity>, val fixed: Boolean)
+data class EditableNode(val node: NodeEntity, val images: List<NodeImageEntity>, val introduction: String? = null)
 
 private const val NodeSortKeyStep = 1024L
 
@@ -157,7 +157,13 @@ class DocumentRepository(private val context: Context, private val database: Pic
                 requireStorage(dao.document(documentId) != null, R.string.error_document_deleted_reselect)
                 throw PicNoteStorageException(R.string.error_node_deleted)
             }
-            EditableNode(node, dao.nodeImages(documentId, nodeId), dao.isFixedNode(documentId, nodeId))
+            if (node.kind == "title" || node.kind == "introduction") {
+                val header = dao.headerNodes(documentId)
+                if (header.any { it.id == nodeId }) {
+                    return@withLock EditableNode(header.first(), emptyList(), header[1].bodyMarkdown)
+                }
+            }
+            EditableNode(node, dao.nodeImages(documentId, nodeId))
         }
     }
 
@@ -260,7 +266,7 @@ class DocumentRepository(private val context: Context, private val database: Pic
                     dao.putDocument(DocumentEntity(id, savedTitle, System.currentTimeMillis()))
                     dao.putNodes(listOf(
                         NodeEntity(UUID.randomUUID().toString(), id, 1024, "title", title = savedTitle),
-                        NodeEntity(UUID.randomUUID().toString(), id, 2048, "introduction", firstBody),
+                        NodeEntity(UUID.randomUUID().toString(), id, 2048, "introduction", firstBody.ifBlank { "" }),
                     ))
                 }
                 preferences.edit().putString("last_document", id).apply()
@@ -412,6 +418,19 @@ class DocumentRepository(private val context: Context, private val database: Pic
         dao.putImages(listOf(image.copy(sortIndex = adjacent.sortIndex), adjacent.copy(sortIndex = image.sortIndex)))
     }
 
+    suspend fun saveDocumentHeader(documentId: String, title: String, introduction: String): Saved<String> =
+        mutate(documentId, cleanupMedia = false) {
+            val savedTitle = title.trim()
+            requireStorage(savedTitle.isNotEmpty(), R.string.error_title_required)
+            checkedNodeTextBytes(savedTitle)
+            checkedNodeTextBytes(introduction)
+            val (titleNode, introductionNode) = dao.headerNodes(documentId)
+            dao.updateNode(titleNode.id, "title", "", savedTitle)
+            dao.updateNode(introductionNode.id, "introduction", introduction.ifBlank { "" }, "")
+            dao.updateDocumentTitle(documentId, savedTitle)
+            titleNode.id
+        }
+
     suspend fun saveNode(
         documentId: String,
         nodeId: String?,
@@ -427,16 +446,15 @@ class DocumentRepository(private val context: Context, private val database: Pic
             val current = original.nodes.getOrNull(currentIndex)
             if (nodeId != null) requireStorage(current != null, R.string.error_node_deleted_retry)
             val savedKind = current?.node?.kind ?: kind
-            requireStorage(savedKind in listOf("title", "introduction", "chapter", "body", "code"), R.string.error_invalid_node_type)
-            requireStorage(nodeId != null || savedKind != "title", R.string.error_only_one_title)
+            requireStorage(savedKind in listOf("introduction", "chapter", "body", "code"), R.string.error_invalid_node_type)
             requireStorage(nodeId != null || savedKind != "introduction", R.string.error_create_introduction)
             requireStorage(current == null || savedKind == kind, R.string.error_change_node_type)
             requireStorage(savedKind == "body" || images.isEmpty(), R.string.error_node_images_not_allowed)
             val anchorIndex = if (anchorId == null) original.nodes.size else original.nodes.indexOfFirst { it.node.id == anchorId }
             if (nodeId == null) requireStorage(anchorIndex >= 2, R.string.error_insert_before_fixed)
-            requireStorage(savedKind !in listOf("title", "chapter") || title.trim().isNotEmpty(), R.string.error_title_required)
+            requireStorage(savedKind != "chapter" || title.trim().isNotEmpty(), R.string.error_title_required)
             requireStorage(savedKind != "introduction" || currentIndex == 1 || body.isNotBlank(), R.string.error_introduction_required)
-            val savedTitle = if (savedKind == "title" || savedKind == "chapter") title.trim() else ""
+            val savedTitle = if (savedKind == "chapter") title.trim() else ""
             val savedBody = if (savedKind in listOf("body", "introduction", "code")) body else ""
             val titleBytes = checkedNodeTextBytes(savedTitle)
             checkedNodeTextBytes(savedBody, MaxNodeTextBytes - titleBytes)
@@ -503,7 +521,6 @@ class DocumentRepository(private val context: Context, private val database: Pic
                             requireStorage(currentNodes.any { it.id == nodeId && it.kind == savedKind }, R.string.error_node_changed_retry)
                             dao.updateNode(id, savedKind, savedBody, savedTitle)
                             dao.deleteImages(id)
-                            if (savedKind == "title") dao.updateDocumentTitle(documentId, savedTitle, System.currentTimeMillis())
                         }
                         dao.putImages(savedImages)
                         saveSourceMappings(sources)

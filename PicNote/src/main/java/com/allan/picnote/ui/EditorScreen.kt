@@ -52,7 +52,7 @@ fun EditorScreen(
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val route = viewModel.route
     val creatingDocument = route.documentId == null
-    val titleNode = state.kind == "title"
+    val documentHeader = creatingDocument || state.kind == "title"
     val chapter = state.kind == "chapter"
     val introduction = state.kind == "introduction"
     val codeBlock = state.kind == "code"
@@ -83,8 +83,8 @@ fun EditorScreen(
     val editable = active && state.loaded && !state.loading && !state.busy && state.saved == null
     BackHandler(enabled = active, onBack = close)
     val valid = when {
-        creatingDocument || titleNode || chapter -> state.title.trim().isNotEmpty()
-        introduction -> state.fixed || state.body.isNotBlank()
+        documentHeader || chapter -> state.title.isNotBlank()
+        introduction -> state.body.isNotBlank()
         codeBlock -> state.code.isNotBlank()
         else -> state.body.isNotBlank() || state.images.any { !it.pendingRemoval }
     }
@@ -146,7 +146,7 @@ fun EditorScreen(
                 state = imageScroll,
                 contentPadding = PaddingValues(bottom = 24.dp),
             ) {
-                if (creatingDocument || titleNode || chapter) item(key = "title-input") {
+                if (documentHeader || chapter) item(key = "title-input") {
                     OutlinedTextField(
                         value = state.title, onValueChange = viewModel::setTitle, enabled = editable,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), singleLine = true,
@@ -210,12 +210,12 @@ fun EditorScreen(
                         TextButton(onClick = addImages, enabled = editable) { Text(stringResource(R.string.add_image), fontSize = 16.sp) }
                     }
                 }
-                if (creatingDocument || introduction || state.kind == "body") item(key = "body-input") {
+                if (documentHeader || introduction || state.kind == "body") item(key = "body-input") {
                     OutlinedTextField(
                         value = state.body, onValueChange = viewModel::setBody, enabled = editable,
-                        modifier = Modifier.fillMaxWidth().padding(start = bodyContentStartPadding, end = 24.dp).heightIn(min = if (creatingDocument) 180.dp else 240.dp),
+                        modifier = Modifier.fillMaxWidth().padding(start = bodyContentStartPadding, end = 24.dp).heightIn(min = if (documentHeader) 180.dp else 240.dp),
                         label = { Text(stringResource(when {
-                            creatingDocument -> R.string.introduction_optional
+                            documentHeader -> R.string.introduction_optional
                             introduction -> R.string.introduction
                             state.images.isEmpty() -> R.string.text_content
                             else -> R.string.note

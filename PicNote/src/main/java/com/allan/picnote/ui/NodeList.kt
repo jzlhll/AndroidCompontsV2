@@ -85,6 +85,9 @@ import kotlin.time.Duration.Companion.milliseconds
 
 fun nodeNumber(index: Int): String = (index + 1).toString().padStart(2, '0')
 
+/** 固定主引言随标题展示，后续的独立引言仍按原顺序展示。 */
+fun DocumentContent.homeNodes(): List<NodeContent> = nodes.filterIndexed { index, _ -> index != 1 }
+
 @Composable
 private fun nodeTypeLabel(kind: String): String = stringResource(when (kind) {
     "title" -> R.string.title
@@ -131,6 +134,10 @@ fun NodeList(
     val cardCoordinates = remember(content.document.id) { mutableMapOf<String, LayoutCoordinates>() }
     val codePreviewCache = remember(content.document.id) { CodePreviewCache() }
     val previews = rememberNodePreviews(content.nodes)
+    val homeNodes = remember(content.nodes) { content.homeNodes() }
+    val introductionNode = content.nodes.getOrNull(1)?.node
+    val introduction = if (introductionNode == null || introductionNode.bodyMarkdown.isBlank()) "" else
+        previews[introductionNode.id].orEmpty().ifBlank { introductionNode.bodyMarkdown }
     val chapterNumbers = remember(content.nodes) { content.chapterNumbers() }
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val interactive = enabled && active && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
@@ -191,7 +198,7 @@ fun NodeList(
         .then(if (guideKind == NodeGuideKind.Card && guideAnchor != null) Modifier.onLayoutRectChanged(debounceMillis = 0) {
             guideAnchor.updateViewport(it.boundsInWindow)
         } else Modifier), contentPadding = PaddingValues(start = 4.dp, end = 16.dp, top = 16.dp, bottom = bottomContentPadding)) {
-        itemsIndexed(content.nodes, key = { _, item -> item.node.id }, contentType = { _, item ->
+        itemsIndexed(homeNodes, key = { _, item -> item.node.id }, contentType = { _, item ->
             when {
                 item.node.kind == "chapter" -> "chapter"
                 item.node.kind == "code" -> "code"
@@ -200,7 +207,7 @@ fun NodeList(
             }
         }) { index, item ->
             val colors = palette.nodeColors(item.node.kind)
-            val fixed = index < 2
+            val fixed = index == 0
             val number = nodeNumber(index)
             val isDragging = dragging == item.node.id
             val pinnableContainer = LocalPinnableContainer.current
@@ -259,10 +266,10 @@ fun NodeList(
             }.zIndex(if (dragging == item.node.id) 1f else 0f), verticalAlignment = Alignment.CenterVertically) {
                 NodeMenu(
                     number = number, enabled = editingEnabled, foreground = colors.foreground, fixed = fixed,
-                    canMoveUp = index > 2, canMoveDown = !fixed && index < content.nodes.lastIndex,
+                    canMoveUp = index > 1, canMoveDown = !fixed && index < homeNodes.lastIndex,
                     onInsert = { onInsert(item.node.id, it) },
-                    onMoveUp = { onMove(item.node.id, content.nodes[index - 1].node.id) },
-                    onMoveDown = { onMove(item.node.id, content.nodes.getOrNull(index + 2)?.node?.id) },
+                    onMoveUp = { onMove(item.node.id, homeNodes[index - 1].node.id) },
+                    onMoveDown = { onMove(item.node.id, homeNodes.getOrNull(index + 2)?.node?.id) },
                     onDelete = { deleting = item },
                     onOpen = onNodeMenuOpened,
                     guideAnchor = if (guideKind == NodeGuideKind.Menu && item.node.id == guideNodeId) guideAnchor else null,
@@ -284,6 +291,7 @@ fun NodeList(
                         wrapCode = wrapCode,
                         codePreviewCache = codePreviewCache,
                         sectionLabel = sectionLabel,
+                        introduction = if (fixed) introduction else "",
                         guideAnchor = if (guideKind == NodeGuideKind.Card) guideAnchor else null,
                         guideIndex = index,
                         modifier = Modifier.graphicsLayer {
@@ -379,16 +387,23 @@ private fun NodeMenu(
 private fun InsertItems(onInsert: (String) -> Unit, onBack: (() -> Unit)? = null) {
     var advanced by remember { mutableStateOf(false) }
     if (advanced) {
-        DropdownMenuItem(text = { Text("‹ ${stringResource(R.string.back)}") }, onClick = { advanced = false })
+        InsertMenuNavigationItem(stringResource(R.string.back)) { advanced = false }
         DropdownMenuItem(text = { Text(stringResource(R.string.code_block)) }, onClick = { onInsert("code") })
     } else {
-        if (onBack != null) DropdownMenuItem(text = { Text("‹ ${stringResource(R.string.back)}") }, onClick = onBack)
+        if (onBack != null) InsertMenuNavigationItem(stringResource(R.string.back), onBack)
         listOf("chapter", "body").forEach { kind ->
             DropdownMenuItem(text = { Text(nodeTypeLabel(kind)) }, onClick = { onInsert(kind) })
         }
-        DropdownMenuItem(text = { Text(stringResource(R.string.advanced)) }, onClick = { advanced = true },
-            trailingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null) })
+        InsertMenuNavigationItem(stringResource(R.string.advanced)) { advanced = true }
     }
+}
+
+@Composable
+private fun InsertMenuNavigationItem(label: String, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) },
+        onClick = onClick,
+    )
 }
 
 @Composable
@@ -406,6 +421,7 @@ private fun NodeCard(
     wrapCode: Boolean,
     codePreviewCache: CodePreviewCache,
     modifier: Modifier = Modifier,
+    introduction: String = "",
     selectionMode: Boolean = false,
     selected: Boolean = false,
     onSelect: () -> Unit = {},
@@ -471,8 +487,10 @@ private fun NodeCard(
         }
     }
     val shape = RoundedCornerShape(12.dp)
+    val isTitle = content.node.kind == "title"
+    val background = if (isTitle) MaterialTheme.colorScheme.surfaceContainerLow else colors.background
     val textStartPadding = if (content.node.kind == "introduction") 32.dp else 16.dp
-    val textEndPadding = if (content.node.kind == "title") 16.dp else 24.dp
+    val textEndPadding = 24.dp
     val imageFramePadding = 4.dp
     Column(modifier.then(if (selectionMode && content.node.kind == "body") Modifier.toggleable(
         value = selected, enabled = enabled, role = Role.Checkbox, onValueChange = { onSelect() },
@@ -493,9 +511,10 @@ private fun NodeCard(
             }
         } else emptyList()
     }) {
-        NodeCardSection(sectionLabel, backgroundColor = colors.background) {
+        NodeCardSection(sectionLabel, backgroundColor = background) {
             Box(Modifier.fillMaxWidth().then(when {
                 content.node.kind == "code" -> Modifier.heightIn(max = 280.dp)
+                isTitle -> Modifier.heightIn(min = 72.dp)
                 image == null -> Modifier.height(72.dp)
                 else -> Modifier.aspectRatio(4f / 3f)
             })
@@ -507,28 +526,36 @@ private fun NodeCard(
                     Box(Modifier.matchParentSize().padding(start = 8.dp, top = 8.dp).background(colors.foreground.copy(alpha = 0.3f), shape))
                     Box(Modifier.matchParentSize().padding(start = 4.dp, top = 4.dp, end = 4.dp, bottom = 4.dp).background(colors.foreground.copy(alpha = 0.15f), shape))
                 }
-                Box((if (content.node.kind == "code") Modifier.fillMaxWidth() else Modifier.fillMaxSize())
+                Box((if (content.node.kind == "code" || isTitle) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
                     .padding(end = if (multiImage) 8.dp else 0.dp, bottom = if (multiImage) 8.dp else 0.dp)
-                    .clip(shape).background(colors.background).then(if (image != null) Modifier.padding(imageFramePadding).clip(RoundedCornerShape(8.dp)) else Modifier)
+                    .clip(shape).background(background).then(if (image != null) Modifier.padding(imageFramePadding).clip(RoundedCornerShape(8.dp)) else Modifier)
                     .then(if (!selectionMode) Modifier.onClick(enabled = enabled && !dragging, onClickLabel = settingsDescription) {
                         showSettings(); onCardClick()
                     } else Modifier)) {
                     if (content.node.kind == "code") {
                         CodeNodePreview(content.node.id, content.node.bodyMarkdown, enabled && !dragging && !selectionMode,
                             wrapCode, codePreviewCache, Modifier.fillMaxWidth())
+                    } else if (isTitle) {
+                        Column(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(content.node.title, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                style = ComposeTypography.Font24B, color = MaterialTheme.colorScheme.onSurface)
+                            if (introduction.isNotBlank()) {
+                                Text(introduction, Modifier.padding(top = 4.dp), textAlign = TextAlign.Center,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis, style = ComposeTypography.Font14sp,
+                                    color = LocalThemePalette.current.introductionContent.foreground)
+                            }
+                        }
                     } else if (image == null) {
                         val text = when {
-                            content.node.kind == "title" || content.node.kind == "chapter" -> content.node.title
-                            content.node.kind == "introduction" && content.node.bodyMarkdown.isBlank() -> stringResource(R.string.add_introduction)
+                            content.node.kind == "chapter" -> content.node.title
                             else -> preview.ifBlank {
                                 stringResource(if (content.node.kind == "introduction") R.string.introduction_content else R.string.body_content)
                             }
                         }
                         Text(text, Modifier.align(Alignment.Center).fillMaxWidth().padding(start = textStartPadding, end = textEndPadding),
-                            textAlign = if (content.node.kind == "title") TextAlign.Center else TextAlign.Start,
                             maxLines = 2, overflow = TextOverflow.Ellipsis,
                             style = when (content.node.kind) {
-                                "title" -> ComposeTypography.Font24B
                                 "chapter" -> ComposeTypography.Font20M
                                 "introduction" -> ComposeTypography.Font16
                                 else -> ComposeTypography.Font18

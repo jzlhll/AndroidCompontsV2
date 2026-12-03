@@ -324,7 +324,7 @@ fun HomeScreen(
                             ) {
                                 Column(Modifier.weight(1f)) {
                                     Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(stringResource(R.string.document_summary, item.nodeCount, updatedAt),
+                                    Text(stringResource(R.string.document_summary, item.nodeCount - 1, updatedAt),
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Box {
@@ -403,7 +403,7 @@ fun HomeScreen(
                 if (active && guide != null && content != null && guide.documentId == content.document.id) {
                     drawer.close()
                     pager.scrollToPage(0)
-                    if (guide.kind == NodeGuideKind.Menu) nodeScroll.scrollToItem(2)
+                    if (guide.kind == NodeGuideKind.Menu) nodeScroll.scrollToItem(1)
                 }
             }
             BoxWithConstraints(Modifier.fillMaxSize()) {

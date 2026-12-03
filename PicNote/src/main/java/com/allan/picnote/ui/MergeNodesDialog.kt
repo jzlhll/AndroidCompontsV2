@@ -22,7 +22,7 @@ fun MergeNodesDialog(
     onConfirm: () -> Unit,
 ) {
     val ids = nodeIds.toSet()
-    val selected = content.nodes.withIndex().filter { it.value.node.id in ids }
+    val selected = content.homeNodes().withIndex().filter { it.value.node.id in ids }
     val valid = ids.size >= 2 && ids.size == nodeIds.size && selected.size == ids.size &&
         selected.all { it.value.node.kind == "body" }
     AlertDialog(

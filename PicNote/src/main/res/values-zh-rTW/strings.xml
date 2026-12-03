@@ -82,7 +82,6 @@
     <string name="view_previous_image">查看上一張圖片</string>
     <string name="view_next_image">查看下一張圖片</string>
     <string name="show_node_settings">顯示節點設置</string>
-    <string name="add_introduction">添加引言</string>
     <string name="introduction_content">引言內容</string>
     <string name="body_content">內容</string>
     <string name="image_position_total">圖片 %1$d，共 %2$d 張</string>
@@ -148,8 +147,8 @@
     <string name="error_fixed_node_delete">標題和主引言不能刪除</string>
     <string name="error_fixed_node_move">標題和主引言不能移動</string>
     <string name="error_move_before_fixed">不能移動到標題或主引言之前</string>
-    <string name="error_select_body_nodes">請選擇至少兩個不同的正文節點</string>
-    <string name="error_merge_nodes_changed">合併節點已變化，請重新選擇正文節點</string>
+    <string name="error_select_body_nodes">請選擇至少兩個不同的內容節點</string>
+    <string name="error_merge_nodes_changed">合併節點已變化，請重新選擇內容節點</string>
     <string name="error_invalid_image_direction">圖片移動方向無效</string>
     <string name="error_image_deleted">圖片已刪除</string>
     <string name="error_image_at_edge">圖片已在邊界位置</string>

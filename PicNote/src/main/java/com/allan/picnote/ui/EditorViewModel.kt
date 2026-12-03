@@ -93,8 +93,8 @@ class EditorViewModel(
                 val codeBlock = if (isCode) withContext(Dispatchers.Default) { parseCodeBlock(node.node.bodyMarkdown) } else null
                 originalCodeBlock = codeBlock
                 originalCodeMarkdown = if (isCode) node.node.bodyMarkdown else null
-                originalDraft = EditorState(title = node.node.title, kind = node.node.kind, fixed = node.fixed,
-                    body = codeBlock?.description ?: if (isCode) "" else node.node.bodyMarkdown,
+                originalDraft = EditorState(title = node.node.title, kind = node.node.kind, fixed = node.node.kind == "title",
+                    body = node.introduction ?: codeBlock?.description ?: if (isCode) "" else node.node.bodyMarkdown,
                     code = codeBlock?.code ?: if (isCode) node.node.bodyMarkdown else "",
                     codeLanguage = codeBlock?.language.orEmpty(),
                     rawCodeMarkdown = isCode && codeBlock == null,
@@ -238,6 +238,7 @@ class EditorViewModel(
                     }
                 }
                 val result = if (route.documentId == null) repository.create(draft.title, body)
+                else if (draft.kind == "title") repository.saveDocumentHeader(route.documentId, draft.title, body)
                 else repository.saveNode(route.documentId, route.nodeId, route.anchorId, draft.kind,
                     draft.title, body, draft.images.filterNot { it.pendingRemoval })
                 mutableStateFlow.update { it.copy(busy = false, dirty = false, saved = result) }

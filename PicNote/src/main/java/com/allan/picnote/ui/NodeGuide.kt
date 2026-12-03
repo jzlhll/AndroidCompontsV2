@@ -63,7 +63,7 @@ class NodeGuideAnchor {
         val visible = cards.filterValues { it.bounds.overlaps(viewport) }
         val images = visible.filterValues { it.hasImages }
         val preferred = if (images.isNotEmpty()) images else visible
-        val target = preferred[2] ?: preferred.filterKeys { it >= 2 }.minByOrNull { it.key }?.value
+        val target = preferred.filterKeys { it >= 1 }.minByOrNull { it.key }?.value
             ?: preferred.minByOrNull { it.key }?.value
         bounds = target?.bounds?.intersect(viewport)
     }
