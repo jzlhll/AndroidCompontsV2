@@ -5,7 +5,6 @@ plugins {
 
 android {
     namespace='com.au.jobstudy'
-    compileSdk=gradle.ext.compileSdk
 
     defaultConfig {
         applicationId "com.au.jobstudy"

@@ -4,7 +4,6 @@ plugins {
 
 android {
     namespace='com.au.logsystem'
-    compileSdk=gradle.ext.compileSdk
 
     defaultConfig {
         minSdk=gradle.ext.minSdk

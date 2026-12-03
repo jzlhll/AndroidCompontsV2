@@ -5,7 +5,6 @@ plugins {
 
 android {
     namespace = "com.au.module_simplepermission"
-    compileSdk = gradle.extra["compileSdk"] as Int
 
     defaultConfig {
         minSdk = 26

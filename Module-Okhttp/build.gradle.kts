@@ -5,7 +5,6 @@ plugins {
 
 android {
     namespace = "com.au.module_okhttp"
-    compileSdk = gradle.extra["compileSdk"] as Int
 
     defaultConfig {
         minSdk = gradle.extra["minSdk"] as Int

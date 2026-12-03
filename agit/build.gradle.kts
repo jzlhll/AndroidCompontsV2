@@ -6,7 +6,6 @@ plugins {
 
 android {
     namespace = "com.au.agit"
-    compileSdk = gradle.extra["compileSdk"] as Int
     defaultConfig {
         applicationId = "com.au.agit"
         minSdk = gradle.extra["minSdk"] as Int

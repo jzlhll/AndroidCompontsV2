@@ -5,7 +5,6 @@ plugins {
 
 android {
     namespace = "com.allan.frameplayer"
-    compileSdk = gradle.extra["compileSdk"] as Int
 
     defaultConfig {
         applicationId = "com.allan.frameplayer"

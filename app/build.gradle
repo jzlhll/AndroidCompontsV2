@@ -9,7 +9,6 @@ plugins {
 
 android {
     namespace = 'com.allan.androidlearning'
-    compileSdk = gradle.ext.compileSdk
 
     defaultConfig {
         applicationId "com.allan.androidlearning"

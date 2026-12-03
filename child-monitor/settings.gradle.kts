@@ -18,7 +18,6 @@ dependencyResolutionManagement {
     }
 }
 
-gradle.extra["compileSdk"] = 37
 gradle.extra["targetSdk"] = 36
 gradle.extra["minSdk"] = 29
 gradle.extra["sourceCompatibility"] = JavaVersion.VERSION_17

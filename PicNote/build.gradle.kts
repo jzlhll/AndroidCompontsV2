@@ -7,7 +7,6 @@ plugins {
 
 android {
     namespace = "com.allan.picnote"
-    compileSdk = gradle.extra["compileSdk"] as Int
     defaultConfig {
         applicationId = "com.allan.picnote"
         minSdk = 31

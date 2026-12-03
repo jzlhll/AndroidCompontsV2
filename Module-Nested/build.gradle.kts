@@ -4,7 +4,6 @@ plugins {
 
 android {
     namespace = "com.au.module_nested"
-    compileSdk = gradle.extra["compileSdk"] as Int
 
     defaultConfig {
         minSdk = gradle.extra["minSdk"] as Int

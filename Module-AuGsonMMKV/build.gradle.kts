@@ -4,7 +4,6 @@ plugins {
 
 android {
     namespace = "com.au.module_gson"
-    compileSdk = gradle.extra["compileSdk"] as Int
 
     defaultConfig {
         minSdk = 26

@@ -8,7 +8,6 @@ plugins {
 
 android {
     namespace = "com.allan.mydroid"
-    compileSdk = gradle.extra["compileSdk"] as Int
 
     defaultConfig {
         applicationId = "com.allan.mydroid"

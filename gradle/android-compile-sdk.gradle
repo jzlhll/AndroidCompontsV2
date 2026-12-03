@@ -1,0 +1,12 @@
+subprojects { androidProject ->
+    ['com.android.application', 'com.android.library'].each { pluginId ->
+        androidProject.pluginManager.withPlugin(pluginId) {
+            def android = androidProject.extensions.getByName('android')
+            android.compileSdk {
+                version = release(37) {
+                    minorApiLevel = 1
+                }
+            }
+        }
+    }
+}

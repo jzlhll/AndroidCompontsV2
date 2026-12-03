@@ -10,7 +10,6 @@ plugins {
 
 android {
     namespace = "childmonitor.android"
-    compileSdk = gradle.extra["compileSdk"] as Int
     defaultConfig {
         applicationId = "com.allan.childmonitor"
         minSdk = 29

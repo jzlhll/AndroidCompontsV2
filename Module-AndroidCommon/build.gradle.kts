@@ -6,7 +6,6 @@ plugins {
 
 android {
     namespace = "com.au.module_android"
-    compileSdk = gradle.extra["compileSdk"] as Int
     lint.targetSdk = gradle.extra["targetSdk"] as Int
 
     defaultConfig {

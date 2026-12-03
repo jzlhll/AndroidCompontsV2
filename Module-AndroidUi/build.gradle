@@ -6,7 +6,6 @@ plugins {
 
 android {
     namespace='com.au.module_androidui'
-    compileSdk=gradle.ext.compileSdk
 
     defaultConfig {
         minSdk=gradle.ext.minSdk
