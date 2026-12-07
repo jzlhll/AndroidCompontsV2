@@ -1,10 +1,12 @@
 package com.au.module_androiduiex.styles
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
+import com.bumptech.glide.Glide
 import com.bumptech.glide.load.Key
 import com.bumptech.glide.load.engine.bitmap_recycle.ArrayPool
 import com.bumptech.glide.load.engine.bitmap_recycle.BitmapPool
@@ -15,6 +17,22 @@ import java.security.MessageDigest
 /** 图片模糊背景请求的降采样倍率。 */
 const val IMAGE_BACKGROUND_BLUR_DOWNSAMPLE = 4
 private const val IMAGE_BACKGROUND_BLUR_PASSES = 3
+
+/** 在工作线程为 Regular 液态玻璃生成共享采样图。原图保留给镜片外的背景。 */
+fun createRegularGlassBackdrop(context: Context, source: Bitmap): Bitmap {
+    val width = maxOf(1, source.width / IMAGE_BACKGROUND_BLUR_DOWNSAMPLE)
+    val height = maxOf(1, source.height / IMAGE_BACKGROUND_BLUR_DOWNSAMPLE)
+    val radius = maxOf(1, minOf(source.width, source.height) / 20)
+    val scaled = Bitmap.createScaledBitmap(source, width, height, true)
+    // 模糊核会原地写回像素，需避开硬件位图和缩放操作可能原样返回的源图。
+    val sample = if (scaled !== source && scaled.isMutable && scaled.config == Bitmap.Config.ARGB_8888) {
+        scaled
+    } else {
+        requireNotNull(scaled.copy(Bitmap.Config.ARGB_8888, true))
+    }
+    ImageBackgroundBlurTransformation(radius, Glide.get(context).arrayPool).blurSample(sample)
+    return sample
+}
 
 /**
  * 按目标尺寸居中裁剪并生成低分辨率模糊背景。

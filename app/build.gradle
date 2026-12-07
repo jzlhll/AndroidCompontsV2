@@ -77,6 +77,7 @@ dependencies {
     implementation libs.jsbridgev2
     implementation project(':Module-AndroidCommon')
 
+    implementation project(':Module-AndroidColor')
     implementation project(':Module-AndroidUi')
     implementation project(':Module-AndroidUiEx')
     implementation project(":Module-Nested")

@@ -21,6 +21,7 @@ import com.au.module_android.utilsmedia.isFromMyApp
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import com.allan.mydroid.views.send.SendListSelectorFragment
+import com.au.module_android.log.logEx
 import com.au.module_android.utils.changeBarsColor
 import com.au.module_androidui.ui.AbsNav2Activity
 
@@ -88,7 +89,7 @@ class MyDroidActivity : AbsNav2Activity(R.layout.activity_my_droid, R.id.myDroid
                 }
             }.toList()
         } catch (e: RuntimeException) {
-            com.au.module_android.log.logEx(throwable = e) { "Read shared intent failed" }
+            "".logEx(throwable = e) { "Read shared intent failed" }
             emptyList()
         }
         when {

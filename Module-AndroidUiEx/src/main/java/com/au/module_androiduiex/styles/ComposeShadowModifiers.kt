@@ -1,5 +1,7 @@
 package com.au.module_androiduiex.styles
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -36,6 +38,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
@@ -52,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.au.module_androidui.widget.LiquidGlassPhotoEffect
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.BitmapTransformation
 import kotlin.math.ceil
@@ -348,15 +352,65 @@ fun rememberComposeBackdropBlurState(): ComposeBackdropBlurState {
     }
 }
 
-/** 记录需要被背景模糊组件采样的 Compose 内容。 */
-fun Modifier.composeBackdropBlurSource(state: ComposeBackdropBlurState): Modifier {
+/** 记录供浮层采样的内容。可关闭 [drawSource]，单独显示清晰原图。 */
+@JvmOverloads
+fun Modifier.composeBackdropBlurSource(state: ComposeBackdropBlurState, drawSource: Boolean = true): Modifier {
     return onGloballyPositioned { coordinates ->
         state.sourcePositionInWindow = coordinates.positionInWindow()
     }.drawWithContent {
         state.sourceLayer.record {
             this@drawWithContent.drawContent()
         }
-        drawLayer(state.sourceLayer)
+        if (drawSource) drawLayer(state.sourceLayer)
+    }
+}
+
+/** 仅折射当前图片层，文字和图标由调用方绘制在上层。 */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@Composable
+fun Modifier.composeLiquidGlass(cornerRadius: Dp): Modifier {
+    return liquidGlassLayer(cornerRadius, backdrop = null)
+}
+
+/** 按浮层的实际位置取样背景，并仅对该区域应用玻璃折射。 */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@Composable
+fun ComposeBackdropLiquidGlassLayer(
+    state: ComposeBackdropBlurState,
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 16.dp,
+) {
+    Box(modifier.liquidGlassLayer(cornerRadius, state))
+}
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@Composable
+private fun Modifier.liquidGlassLayer(cornerRadius: Dp, backdrop: ComposeBackdropBlurState?): Modifier {
+    val layer = rememberGraphicsLayer()
+    val glass = remember { LiquidGlassPhotoEffect() }
+    var position by remember { mutableStateOf(Offset.Zero) }
+    val positioned = if (backdrop == null) this else onGloballyPositioned { position = it.positionInWindow() }
+    return positioned.clip(RoundedCornerShape(cornerRadius)).drawWithCache {
+        // 反光可取到轮廓外约 0.12 倍短边；单张图片在自身边缘钳位。
+        val padding = if (backdrop == null) 0 else ceil(size.minDimension * 0.125f).toInt() + 1
+        val sampleSize = IntSize(size.width.roundToInt() + 2 * padding, size.height.roundToInt() + 2 * padding)
+        val inset = padding.toFloat()
+        layer.renderEffect = if (size.minDimension > 0f) {
+            glass.create(size.width, size.height, cornerRadius.toPx(), padding).asComposeRenderEffect()
+        } else null
+        onDrawWithContent {
+            layer.record(size = sampleSize) {
+                if (backdrop == null) {
+                    this@onDrawWithContent.drawContent()
+                } else {
+                    val offset = backdrop.sourcePositionInWindow - position
+                    withTransform({ translate(offset.x + inset, offset.y + inset) }) {
+                        drawLayer(backdrop.sourceLayer)
+                    }
+                }
+            }
+            withTransform({ translate(-inset, -inset) }) { drawLayer(layer) }
+        }
     }
 }
 

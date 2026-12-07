@@ -93,7 +93,6 @@ class TTSEdgeOnline : ITts {
         val tts = TTS(voice, content)
             .findHeadHook()
             .storage(baseDir().absolutePath)
-            .isRateLimited(true) // Set to true to resolve the rate limiting issue in certain regions.
             .fileName(filename) // You can customize the file name; if omitted, a random file name will be generated.
             .overwrite(true) // When the specified file name is the same, it will either overwrite or append to the file.
             .formatMp3() // default mp3.

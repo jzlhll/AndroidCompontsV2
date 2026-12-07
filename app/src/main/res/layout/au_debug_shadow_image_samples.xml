@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <com.au.module_androidui.widget.CustomFontText
+        android:id="@+id/backdropTitleTv"
+        style="@style/StyleAuDebugShadowTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="64dp"
+        android:includeFontPadding="false"
+        android:text="StyleAuDebugBackdropBlock\nBlurView3Util(blurView, 16, 16f * density)"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_percent="0.85" />
+
+    <com.au.module_androidui.widget.BgBuildFrameLayout
+        android:id="@+id/backdropPreviewHost"
+        style="@style/StyleAuDebugBackdropPreview"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="48dp"
+        android:clipToOutline="true"
+        app:layout_constraintDimensionRatio="3:4"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/backdropTitleTv"
+        app:layout_constraintWidth_percent="0.85">
+
+        <eightbitlab.com.blurview.BlurTarget
+            android:id="@+id/backdropBlurTarget"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/backdropImage"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop" />
+        </eightbitlab.com.blurview.BlurTarget>
+
+        <com.au.module_androidui.widget.BgBuildFrameLayout
+            style="@style/StyleAuDebugBackdropBlock"
+            android:layout_width="112dp"
+            android:layout_height="48dp"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="18dp"
+            android:clipToOutline="true">
+
+            <eightbitlab.com.blurview.BlurView
+                android:id="@+id/backdropTopStartBlurView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <com.au.module_androidui.widget.CustomFontText
+                    style="@style/StyleAuDebugShadowTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:text="Backdrop" />
+            </eightbitlab.com.blurview.BlurView>
+        </com.au.module_androidui.widget.BgBuildFrameLayout>
+
+        <com.au.module_androidui.widget.BgBuildFrameLayout
+            style="@style/StyleAuDebugBackdropBlock"
+            android:layout_width="112dp"
+            android:layout_height="48dp"
+            android:layout_gravity="top|end"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="18dp"
+            android:clipToOutline="true">
+
+            <eightbitlab.com.blurview.BlurView
+                android:id="@+id/backdropTopEndBlurView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <com.au.module_androidui.widget.CustomFontText
+                    style="@style/StyleAuDebugShadowTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:text="Backdrop" />
+            </eightbitlab.com.blurview.BlurView>
+        </com.au.module_androidui.widget.BgBuildFrameLayout>
+
+        <com.au.module_androidui.widget.BgBuildFrameLayout
+            style="@style/StyleAuDebugBackdropBlock"
+            android:layout_width="112dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center_vertical|end"
+            android:layout_marginEnd="16dp"
+            android:clipToOutline="true">
+
+            <eightbitlab.com.blurview.BlurView
+                android:id="@+id/backdropCenterEndBlurView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <com.au.module_androidui.widget.CustomFontText
+                    style="@style/StyleAuDebugShadowTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:text="Backdrop" />
+            </eightbitlab.com.blurview.BlurView>
+        </com.au.module_androidui.widget.BgBuildFrameLayout>
+
+        <com.au.module_androidui.widget.BgBuildFrameLayout
+            style="@style/StyleAuDebugBackdropBlock"
+            android:layout_width="112dp"
+            android:layout_height="48dp"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="16dp"
+            android:layout_marginBottom="18dp"
+            android:clipToOutline="true">
+
+            <eightbitlab.com.blurview.BlurView
+                android:id="@+id/backdropBottomStartBlurView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <com.au.module_androidui.widget.CustomFontText
+                    style="@style/StyleAuDebugShadowTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:text="Backdrop" />
+            </eightbitlab.com.blurview.BlurView>
+        </com.au.module_androidui.widget.BgBuildFrameLayout>
+
+        <com.au.module_androidui.widget.BgBuildFrameLayout
+            style="@style/StyleAuDebugBackdropBlock"
+            android:layout_width="112dp"
+            android:layout_height="48dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="18dp"
+            android:clipToOutline="true">
+
+            <eightbitlab.com.blurview.BlurView
+                android:id="@+id/backdropBottomEndBlurView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <com.au.module_androidui.widget.CustomFontText
+                    style="@style/StyleAuDebugShadowTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:text="Backdrop" />
+            </eightbitlab.com.blurview.BlurView>
+        </com.au.module_androidui.widget.BgBuildFrameLayout>
+    </com.au.module_androidui.widget.BgBuildFrameLayout>
+
+    <com.au.module_androidui.widget.CustomFontText
+        android:id="@+id/circleBlurTitleTv"
+        style="@style/StyleAuDebugShadowTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="64dp"
+        android:includeFontPadding="false"
+        android:text="StyleAuDebugCircleBlurHost\nBlurView3Util(binding.circleBlurView, 44, 4f * density)"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/backdropPreviewHost"
+        app:layout_constraintWidth_percent="0.65" />
+
+    <com.au.module_androidui.widget.BgBuildFrameLayout
+        android:id="@+id/circleBlurHost"
+        style="@style/StyleAuDebugCircleBlurHost"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
+        android:layout_marginTop="48dp"
+        android:clipToOutline="true"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/circleBlurTitleTv">
+
+        <eightbitlab.com.blurview.BlurTarget
+            android:id="@+id/circleBlurTarget"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/circleBlurSourceImage"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop" />
+        </eightbitlab.com.blurview.BlurTarget>
+
+        <eightbitlab.com.blurview.BlurView
+            android:id="@+id/circleBlurView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_gravity="center"
+            android:src="@drawable/ic_au_debug_shadow_play" />
+    </com.au.module_androidui.widget.BgBuildFrameLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

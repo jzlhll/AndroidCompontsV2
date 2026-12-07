@@ -2,6 +2,7 @@ package com.au.module_androidui.widget
 
 import org.intellij.lang.annotations.Language
 
+/** View 与 Compose 共用的圆角玻璃折射和表面光照。 */
 class AndroidTLiquidGlassUtil2 {
     @Language("AGSL")
     val liquidGlassView2 = """
@@ -14,234 +15,112 @@ class AndroidTLiquidGlassUtil2 {
     uniform float cornerRadii[10];
     uniform float elevations[10];
     uniform float centerDistortions[10];
-    uniform float glassTints[40]; // 10 elements * 4 components (r,g,b,a)
+    uniform float glassTints[40]; // 每个区域依次存放 RGBA
     uniform float glassDarkness[10];
     uniform float glassWarpEdges[10];
     uniform float glassBlurs[10];
 
-    // Calculate signed distance field for rounded rectangle
-    float sdfRoundedRect(float2 p, float2 halfSize, float radius) {
-        float2 d = abs(p) - halfSize + radius;
-        return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - radius;
+    // 圆角矩形的有符号距离和向外法线，圆形使用同一几何计算。
+    float3 roundedSurface(float2 local, float2 halfSize, float radius) {
+        float2 q = abs(local) - halfSize + radius;
+        float2 corner = max(q, 0.0);
+        float cornerLength = length(corner);
+        float2 normal = cornerLength > 0.0001
+            ? corner / cornerLength
+            : (q.x > q.y ? float2(1, 0) : float2(0, 1));
+        return float3(normal * sign(local), cornerLength + min(max(q.x, q.y), 0.0) - radius);
     }
 
-    // Check if pixel is in warp region (0.0 = inner, 1.0 = warp zone)
-    float getWarpRegion(float2 localCoord, float2 halfSize, float cornerRadius, float warpEdges) {
-        if (warpEdges <= 0.0) return 0.0;
-        
-        float outerSdf = sdfRoundedRect(localCoord, halfSize, cornerRadius);
-        if (outerSdf >= 0.0) return 0.0;
-        
-        // Calculate inner boundary
-        float inset = warpEdges * min(halfSize.x, halfSize.y) * 0.5;
-        float2 innerSize = max(halfSize - inset, 0.1);
-        float innerRadius = max(cornerRadius * min(innerSize.x / halfSize.x, innerSize.y / halfSize.y), 0.0);
-        
-        float innerSdf = sdfRoundedRect(localCoord, innerSize, innerRadius);
-        return step(0.0, innerSdf);
-    }
-
-    // Apply barrel distortion in warp regions
-    float2 applyWarpDistortion(float2 localCoord, float2 halfSize, float cornerRadius, float warpEdges) {
-        if (warpEdges <= 0.0) return localCoord;
-        
-        float inset = warpEdges * min(halfSize.x, halfSize.y) * 0.5;
-        float2 innerSize = max(halfSize - inset, 0.1);
-        float innerRadius = max(cornerRadius * min(innerSize.x / halfSize.x, innerSize.y / halfSize.y), 0.0);
-        
-        float innerSdf = sdfRoundedRect(localCoord, innerSize, innerRadius);
-        if (innerSdf <= 0.0) return localCoord; // No distortion in inner region
-        
-        // Normalize distance for smooth distortion
-        float normalizedDist = clamp(innerSdf / inset, 0.0, 1.0);
-        float warpIntensity = normalizedDist * normalizedDist * warpEdges;
-        
-        // Apply barrel distortion
-        float pullStrength = warpIntensity * 0.8;
-        float targetScale = max(0.1, 1.0 - pullStrength);
-        float2 pulledCoord = localCoord * targetScale;
-        
-        // Add radial distortion
-        float2 centerDir = normalize(localCoord);
-        float2 radialOffset = centerDir * (warpIntensity * 0.03 * length(localCoord));
-        
-        // Add swirl for strong warp
-        if (warpEdges > 0.7 && normalizedDist > 0.8) {
-            float angle = atan(localCoord.y, localCoord.x) + normalizedDist * warpEdges * 0.5;
-            float r = length(pulledCoord);
-            pulledCoord = float2(cos(angle), sin(angle)) * r;
+    float4 sampleContents(float2 p) {
+        // RenderEffect 的输入有明确边界，位图输入由 BitmapShader 自身处理边界。
+        if (resolution.x > 0.0 && resolution.y > 0.0) {
+            p = clamp(p, float2(0.5), resolution - 0.5);
         }
-        
-        return pulledCoord + radialOffset;
-    }
-
-    // Apply lens magnification effect
-    float2 applyLensEffect(float2 fragCoord, float2 center, float2 size, float cornerRadius, float scale, float centerDistortion) {
-        if (scale <= 0.0) return fragCoord;
-        
-        float2 localCoord = fragCoord - center;
-        float2 halfSize = size * 0.5;
-        
-        float sdf = sdfRoundedRect(localCoord, halfSize, cornerRadius);
-        if (sdf >= 0.0) return fragCoord; // Outside lens
-        
-        // Calculate distortion based on distance from center
-        float2 rel = localCoord / halfSize;
-        float normalizedDist = length(rel) / 1.414; // Normalize to diagonal
-        
-        float baseScale = 1.0 + scale;
-        float distortionFactor = 1.0;
-        
-        if (centerDistortion > 0.0) {
-            float profile = 1.0 - smoothstep(0.0, 1.0, normalizedDist);
-            distortionFactor = 1.0 + centerDistortion * profile;
-        }
-        
-        float finalScale = baseScale * distortionFactor;
-        return center + (fragCoord - center) / finalScale;
-    }
-
-    // Calculate shadow intensity
-    float getShadowIntensity(float2 localCoord, float2 halfSize, float cornerRadius, float elevation) {
-        if (elevation <= 0.0) return 0.0;
-        
-        float shadowOffset = elevation * 0.5;
-        float shadowBlur = elevation * 2.0;
-        
-        float2 shadowCoord = localCoord - float2(0.0, shadowOffset);
-        float shadowSdf = sdfRoundedRect(shadowCoord, halfSize, cornerRadius);
-        float originalSdf = sdfRoundedRect(localCoord, halfSize, cornerRadius);
-        
-        // Shadow only outside original element and within blur range
-        if (originalSdf <= 0.0 || shadowSdf > shadowBlur) return 0.0;
-        
-        return (1.0 - shadowSdf / shadowBlur) * 0.15;
-    }
-
-    // Calculate rim highlight intensity
-    float getRimHighlight(float2 localCoord, float2 halfSize, float cornerRadius) {
-        float sdf = sdfRoundedRect(localCoord, halfSize, cornerRadius);
-        float rimWidth = 5.0;
-        
-        if (sdf <= 0.0 || sdf >= rimWidth) return 0.0;
-        
-        float intensity = (rimWidth - sdf) / rimWidth;
-        float verticalPos = localCoord.y / halfSize.y;
-        float lightingFactor = mix(1.2, 0.7, (verticalPos + 1.0) * 0.5);
-        
-        return intensity * 0.8 * lightingFactor;
+        return contents.eval(p);
     }
 
     float4 main(float2 fragCoord) {
-        float2 finalCoord = fragCoord;
-        float shadowAlpha = 0.0;
-        float rimHighlight = 0.0;
-        float4 tintColor = float4(0.0);
-        float darknessEffect = 0.0;
+        float2 samplePos = fragCoord;
+        float2 reflectionPos = fragCoord;
+        float specular = 0.0;
+        float bevelShade = 0.0;
+        float dimming = 0.0;
+        float shadow = 0.0;
         float blurRadius = 0.0;
-        float2 surfaceNormal = float2(0.0);
-        
-        // Process each glass element
+        float4 tint = float4(0);
         for (int i = 0; i < 10; i++) {
             if (i >= elementsCount) break;
-            float2 center = glassPositions[i] + glassSizes[i] * 0.5;
-            float2 localCoord = fragCoord - center;
             float2 halfSize = glassSizes[i] * 0.5;
-            float cornerRadius = cornerRadii[i];
-            
-            float sdf = sdfRoundedRect(localCoord, halfSize, cornerRadius);
-            
-            // Apply blur inside element
-            if (sdf < 0.0 && glassBlurs[i] > 0.0) {
-                blurRadius = max(blurRadius, glassBlurs[i] * 20.0);
-            }
-            
-            // Apply warp and lens effects
-            float warpRegion = getWarpRegion(localCoord, halfSize, cornerRadius, glassWarpEdges[i]);
-            if (warpRegion > 0.0) {
-                float2 warpedCoord = applyWarpDistortion(localCoord, halfSize, cornerRadius, glassWarpEdges[i]);
-                float2 warpedFragCoord = center + warpedCoord;
-                finalCoord = applyLensEffect(warpedFragCoord, glassPositions[i] + glassSizes[i] * 0.5, 
-                                           glassSizes[i], cornerRadius, glassScales[i], centerDistortions[i]);
-            } else {
-                finalCoord = applyLensEffect(finalCoord, center, glassSizes[i], cornerRadius, 
-                                           glassScales[i], centerDistortions[i]);
-            }
-            
-            // Accumulate effects
-            shadowAlpha = max(shadowAlpha, getShadowIntensity(localCoord, halfSize, cornerRadius, elevations[i]));
-            rimHighlight = max(rimHighlight, getRimHighlight(localCoord, halfSize, cornerRadius));
-            
-            // Store surface normal for rim highlight
-            if (sdf > 0.0 && sdf < 4.0 && surfaceNormal.x == 0.0 && surfaceNormal.y == 0.0) {
-                float epsilon = 1.0;
-                float sdfX = sdfRoundedRect(localCoord + float2(epsilon, 0.0), halfSize, cornerRadius);
-                float sdfY = sdfRoundedRect(localCoord + float2(0.0, epsilon), halfSize, cornerRadius);
-                surfaceNormal = normalize(float2(sdfX - sdf, sdfY - sdf));
-            }
-            
-            // Apply tint and darkness inside element
-            if (sdf < 0.0) {
-                float4 elementTint = float4(glassTints[i * 4], glassTints[i * 4 + 1], 
-                                          glassTints[i * 4 + 2], glassTints[i * 4 + 3]);
-                if (elementTint.a > 0.0) {
-                    tintColor = mix(tintColor, elementTint, elementTint.a);
+            float shortRadius = min(halfSize.x, halfSize.y);
+            if (shortRadius <= 0.0) continue;
+            float radius = clamp(cornerRadii[i], 0.0, shortRadius);
+            float2 center = glassPositions[i] + halfSize;
+            float2 local = fragCoord - center;
+            float3 surface = roundedSurface(local, halfSize, radius);
+            float depth = -surface.z;
+            if (depth < 0.0) {
+                float elevation = elevations[i];
+                if (elevation > 0.0) {
+                    float distance = roundedSurface(local - float2(0, elevation * 0.5), halfSize, radius).z;
+                    shadow = max(shadow, 0.15 * (1.0 - smoothstep(0.0, elevation * 2.0, distance)));
                 }
-                
-                // Apply darkness from edges inward
-                float currentDarkness = glassDarkness[i];
-                if (currentDarkness > 0.0) {
-                    float maxRadius = min(halfSize.x, halfSize.y) * 0.8;
-                    float distanceFromEdge = abs(sdf);
-                    if (distanceFromEdge < maxRadius) {
-                        float intensity = smoothstep(0.0, 1.0, (maxRadius - distanceFromEdge) / maxRadius);
-                        darknessEffect = max(darknessEffect, currentDarkness * intensity);
-                    }
-                }
+                continue;
             }
+
+            float warp = clamp(glassWarpEdges[i], 0.0, 1.0);
+            float bevelWidth = max(1.0, shortRadius * warp * 0.45);
+            float slope = 1.0 - smoothstep(0.0, bevelWidth, depth);
+            float magnification = 1.0 + max(glassScales[i], 0.0)
+                + max(centerDistortions[i], 0.0) * smoothstep(0.0, shortRadius, depth);
+            // 平坦区域保留背景细节，靠近轮廓时沿法线弯折，直边不会横向挤压纹理。
+            samplePos = center + local / magnification - surface.xy * bevelWidth * warp * slope;
+
+            // 主光来自左上，右下保留较弱的反光。两条亮带均落在轮廓内侧。
+            float light = dot(surface.xy, float2(-0.6, -0.8));
+            float rimWidth = max(1.0, bevelWidth * 0.24);
+            float rim = 1.0 - smoothstep(0.0, rimWidth, depth);
+            float glint = rim * (0.07 + 0.69 * pow(max(light, 0.0), 3.0)
+                                     + 0.30 * pow(max(-light, 0.0), 4.0));
+            if (glint > specular) {
+                specular = glint;
+                reflectionPos = fragCoord + surface.xy * bevelWidth * 0.7;
+            }
+            bevelShade = max(bevelShade, slope * (1.0 - rim) * (0.09 - 0.05 * light));
+            dimming = max(dimming, glassDarkness[i]);
+            blurRadius = max(blurRadius, glassBlurs[i] * 20.0);
+
+            float4 coating = float4(glassTints[i * 4], glassTints[i * 4 + 1],
+                                    glassTints[i * 4 + 2], glassTints[i * 4 + 3]);
+            tint.rgb = coating.rgb * coating.a + tint.rgb * (1.0 - coating.a);
+            tint.a = coating.a + tint.a * (1.0 - coating.a);
         }
-        
-        // Sample background
-        float4 color = contents.eval(finalCoord);
-        
-        // Apply  blur
+
+        float4 color = sampleContents(samplePos);
+        // 仅显式请求模糊的区域执行多点采样，照片上的透明玻璃跳过此分支。
         if (blurRadius > 0.0) {
-            float4 blurredColor = float4(0.0);
-            float totalWeight = 0.0;
-            float invRadius = 1.0 / max(blurRadius, 1.0);
-            
+            float4 sum = float4(0);
+            float total = 0.0;
             for (int dx = -5; dx <= 5; dx++) {
                 for (int dy = -5; dy <= 5; dy++) {
-                    float2 offset = float2(float(dx), float(dy)) * blurRadius * 0.4;
-                    float distance = length(offset) * invRadius;
-                    float weight = exp(-distance * distance * 2.0);
-                    blurredColor += contents.eval(finalCoord + offset) * weight;
-                    totalWeight += weight;
+                    float2 delta = float2(float(dx), float(dy)) * 0.4;
+                    float weight = exp(-2.0 * dot(delta, delta));
+                    sum += sampleContents(samplePos + delta * blurRadius) * weight;
+                    total += weight;
                 }
             }
-            color = blurredColor / totalWeight;
+            color = sum / total;
         }
-        
-        if (tintColor.a > 0.0) {
-            color.rgb = mix(color.rgb, tintColor.rgb, tintColor.a * 0.9);
+        float luma = dot(color.rgb, float3(0.2126, 0.7152, 0.0722)) / max(color.a, 0.0001);
+        // 平滑压低亮背景，保留暗部细节和亮度顺序，让浅色前景保持可读。
+        float dim = clamp(dimming, 0.0, 0.99);
+        color.rgb /= 1.0 + luma * dim / (1.0 - dim);
+        color.rgb = color.rgb * (1.0 - tint.a) + tint.rgb * color.a;
+        color.rgb *= (1.0 - bevelShade) * (1.0 - shadow);
+        if (specular > 0.0) {
+            float4 reflected = sampleContents(reflectionPos);
+            float3 lightColor = float3(1) - 0.28 * (reflected.a - reflected.rgb);
+            color.rgb = mix(color.rgb, lightColor * color.a, specular);
         }
-        
-        if (darknessEffect > 0.0) {
-            color.rgb = mix(color.rgb, float3(0.0), darknessEffect * 0.5);
-        }
-        
-        // Apply rim highlight with reflection
-        if (rimHighlight > 0.0) {
-            float2 reflectionOffset = surfaceNormal * 24.0;
-            float4 reflectedColor = contents.eval(fragCoord + reflectionOffset);
-            reflectedColor.rgb = max(reflectedColor.rgb * 1.8 + 0.35, 0.15);
-            color = mix(color, reflectedColor, rimHighlight);
-        }
-        
-        if (shadowAlpha > 0.0) {
-            color.rgb = mix(color.rgb, float3(0.0), shadowAlpha);
-        }
-        
         return color;
     }
 """.trimIndent()
