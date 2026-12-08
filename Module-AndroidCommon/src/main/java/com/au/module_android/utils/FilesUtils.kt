@@ -153,7 +153,7 @@ fun File?.existsCompat() : Boolean {
 }
 
 fun getFileByPath(filePath: String?): File? {
-    return if (isSpace(filePath)) null else File(filePath)
+    return if (filePath == null || isSpace(filePath)) null else File(filePath)
 }
 
 /**
@@ -244,6 +244,7 @@ fun copyFile(oldFile: File, destFile: File): String? {
 }
 
 fun copyFile(oldFile: File, destDir: String?, fileName: String?): String? {
+    if (fileName == null) return null
     return try {
         val destFile = File(destDir, fileName)
         createFileByDeleteOldFile(destFile)

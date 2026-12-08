@@ -34,15 +34,18 @@ data class MediaFile(
     val height: Int = 0,
     val orientation: Int? = null,
     val isCamera: Boolean = false,
-    val isScreenshot: Boolean = false
+    val isScreenshot: Boolean = false,
+    val isVideo: Boolean = mimeType?.startsWith("video/") == true,
 )
 
 val MediaFile.contentUri: Uri
     get() {
-        val baseUri = if (mimeType?.startsWith("video") == true) {
+        val baseUri = if (isVideo) {
             MediaStore.Video.Media.EXTERNAL_CONTENT_URI
         } else {
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         }
         return ContentUris.withAppendedId(baseUri, id)
     }
+
+fun String.isMediaStoreVideoUri(): Boolean = startsWith("${MediaStore.Video.Media.EXTERNAL_CONTENT_URI}/")

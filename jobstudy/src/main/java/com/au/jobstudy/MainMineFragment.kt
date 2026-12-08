@@ -2,7 +2,6 @@ package com.au.jobstudy
 
 import android.os.Bundle
 import android.view.View
-import androidx.core.view.ViewCompat
 import com.au.jobstudy.check.NameList
 import com.au.jobstudy.databinding.FragmentMainMineBinding
 import com.au.module_androidui.ui.bindings.BindingFragment
@@ -21,31 +20,5 @@ class MainMineFragment : BindingFragment<FragmentMainMineBinding>() {
         val system = androidSdkMapping.currentVersionStr
         val name = "$appName${BuildConfig.VERSION_NAME} - versionCode:${BuildConfig.VERSION_CODE}\n$system"
         binding.logoText.text = name
-
-        ViewCompat.setOnApplyWindowInsetsListener(requireActivity().window.decorView) { _, insets ->
-//            val top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
-//            val bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-//
-//            val top1 = getStatusBarHeight(requireContext())
-//            val bottom1 = getNavigationBarHeight(requireContext())
-
-//            if (BuildConfig.DEBUG) {
-//                lifecycleScope.launch {
-//                    val appRes = Globals.app.resources.displayMetrics
-//                    val activityRes = requireActivity().resources.displayMetrics
-//                    val adapter = ToutiaoScreenAdapter.toString()
-//                    val sb = buildString {
-//                        append(name)
-//                        append("\nstatusBar $top ($top1) navBar $bottom ($bottom1)")
-//                        append("\nappDensity ${appRes.density} activity ${activityRes.density}")
-//                        append("\nappDensityDpi ${appRes.densityDpi} activity ${activityRes.densityDpi}")
-//                        append("\n$adapter")
-//                    }
-//                    binding.logoText.text = sb
-//                }
-//            }
-
-            insets
-        }
     }
 }

@@ -5,7 +5,7 @@ import com.au.module_cached.AppDataStore
 class AppDataStoreLongCache(key:String, defaultValue:Long, cacheFileName: String? = null)
     : IDSReadMoreWriteLessCacheProperty<Long>(key, defaultValue), IDataStoreWrap by DataStoreWrap(cacheFileName) {
 
-    @Deprecated("Use readSuspend instead")
+    /** warning：同步读取会阻塞调用线程。优先使用 [readSuspend]。 */
     override fun read(key: String, defaultValue: Long): Long {
         return AppDataStore.readLongBlocked(key, defaultValue, dataStore)
     }

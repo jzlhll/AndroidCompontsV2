@@ -4,6 +4,9 @@ import android.os.SystemClock
 import com.au.module_androidui.toast.MyToastUtil.bottomAnimHelper
 
 class ToastBottomBuilder : AbsToastBuilder<ToastBottomBuilder>() {
+    override val self: ToastBottomBuilder
+        get() = this
+
     override var mDuration:Long = 2000
 
     var mIconResId: Int? = null // icon res id

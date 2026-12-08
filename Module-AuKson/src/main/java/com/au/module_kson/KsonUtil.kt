@@ -96,20 +96,14 @@ val kson = Json {
 }
 
 /**
- * 专攻List<Any>, Map<String, Any?>的toString。
+ * 将 `List<Any>`、`Map<String, Any?>` 等动态数据序列化为 JSON。
  *
- * 不支持嵌套泛型。
- * 使用的是反射机制this:class.createType实现的，
- * 对于map/List有额外item解析。
- *
- * 不支持跨平台。其实不太推荐。
- *
- * json序列化。其实还是要求如果是T类型，T必须也是使用了@ Serializable注解才行
+ * warning：数组、列表和映射会逐项处理。自定义对象依赖 JVM 反射查找序列化器，
+ * 无法从运行时类恢复对象的泛型参数。编译期已知具体类型时，优先使用 [toKsonString]。
  */
-@Deprecated("极度受限，使用上位版本[toKsonString]")
 fun Any.toKsonStringLimited() : String = kson.encodeToString(this.toKsonElementLimited())
 
-@Deprecated("极度受限，使用上位版本[toKsonString]")
+/** 将动态值转成 JSON 元素，使用限制见 [toKsonStringLimited]。 */
 internal fun Any?.toKsonElementLimited(): JsonElement = when (this) {
     null -> JsonNull
     is JsonElement -> this
@@ -120,8 +114,6 @@ internal fun Any?.toKsonElementLimited(): JsonElement = when (this) {
     is List<*> -> JsonArray(map { it.toKsonElementLimited() })
     is Map<*, *> -> JsonObject(map { it.key.toString() to it.value.toKsonElementLimited() }.toMap())
 
-    //经过测试，其实这里也是要求this这个class，必须是使用@ Serializable注解的。因此尽量使用toJsonStringTyped
-    //同时对于嵌套泛型的解析，这是无法支持的。因为这里仅是拿了第一层。
     else -> kson.encodeToJsonElement(serializer(this::class.createType()), this)
 }
 

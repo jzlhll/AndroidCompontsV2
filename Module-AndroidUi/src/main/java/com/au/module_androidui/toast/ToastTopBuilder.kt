@@ -5,6 +5,9 @@ import com.au.module_androidui.R
 import com.au.module_androidui.toast.MyToastUtil.topAnimHelper
 
 class ToastTopBuilder : AbsToastBuilder<ToastTopBuilder>() {
+    override val self: ToastTopBuilder
+        get() = this
+
     override var mDuration:Long = 5000
 
     var mBtnTextStrId:Int? = null //button text

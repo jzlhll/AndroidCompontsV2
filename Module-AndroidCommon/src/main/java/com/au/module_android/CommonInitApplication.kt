@@ -2,15 +2,17 @@ package com.au.module_android
 
 import android.app.Activity
 import android.app.Application
+import android.content.pm.ActivityInfo
 import android.os.Bundle
+import androidx.activity.ComponentActivity
 import androidx.annotation.MainThread
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.au.module_android.crash.UncaughtExceptionHandlerObj
 import com.au.module_android.init.GlobalBackgroundCallback
 import com.au.module_android.init.optimizeSpTask
 import com.au.module_android.log.LogTag
-import com.au.module_android.screenadapter.ToutiaoScreenAdapter
 import com.au.module_android.glide.preInitGlide
+import com.au.module_android.utils.hasLargeDisplay
 
 /**
  * @author allan
@@ -39,7 +41,6 @@ open class CommonInitApplication : Application() {
 
     data class FirstInitialConfig(
         val isInitSharedPrefHook:Boolean = false,
-        val isEnableToutiaoScreenAdapter:Boolean = false,
         /**
          * 日志tag
          */
@@ -48,16 +49,19 @@ open class CommonInitApplication : Application() {
 
     open fun config() : FirstInitialConfig? = null
 
+    /** 返回 true 时接管该 ComponentActivity 的屏幕方向，小屏请求竖屏，大屏交由系统决定。 */
+    protected open fun isScreenOrientationManaged(activity: Activity): Boolean = false
+
     protected fun init(context: Application): Application {
         UncaughtExceptionHandlerObj.init()//
 
 //        DeviceIdentifier.register(context)
 
         val initConfig = config() ?: FirstInitialConfig()
-        if(initConfig.isEnableToutiaoScreenAdapter) { ToutiaoScreenAdapter.init(context) }
         if(initConfig.isInitSharedPrefHook) { optimizeSpTask() }
         if(initConfig.tag != null) LogTag.TAG = initConfig.tag
 
+        context.registerActivityLifecycleCallbacks(ScreenOrientationCallbacks(::isScreenOrientationManaged))
         ProcessLifecycleOwner.get().lifecycle.addObserver(GlobalBackgroundCallback)
 
         Globals.firstInitialOnCreateData.setValueSafe(Unit)
@@ -91,4 +95,36 @@ open class CommonInitApplication : Application() {
         init(this)
         preInitGlide(this)
     }
+}
+
+/** 在白名单页面创建前和配置变化时更新屏幕方向请求。 */
+private class ScreenOrientationCallbacks(
+    private val isManagedActivity: (Activity) -> Boolean
+) : Application.ActivityLifecycleCallbacks {
+    override fun onActivityPreCreated(activity: Activity, savedInstanceState: Bundle?) {
+        if (activity !is ComponentActivity) return
+        if (!isManagedActivity(activity)) return
+
+        updateRequestedOrientation(activity)
+        activity.addOnConfigurationChangedListener { updateRequestedOrientation(activity) }
+    }
+
+    private fun updateRequestedOrientation(activity: Activity) {
+        val orientation = if (!activity.hasLargeDisplay()) {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+        if (activity.requestedOrientation != orientation) {
+            activity.requestedOrientation = orientation
+        }
+    }
+
+    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+    override fun onActivityStarted(activity: Activity) = Unit
+    override fun onActivityResumed(activity: Activity) = Unit
+    override fun onActivityPaused(activity: Activity) = Unit
+    override fun onActivityStopped(activity: Activity) = Unit
+    override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+    override fun onActivityDestroyed(activity: Activity) = Unit
 }

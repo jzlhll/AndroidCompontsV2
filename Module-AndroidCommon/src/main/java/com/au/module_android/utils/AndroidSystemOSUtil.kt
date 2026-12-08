@@ -87,11 +87,7 @@ object AndroidSystemOSUtil {
         try {
             var sn: String? = "unknown"
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    sn = Build.getSerial()
-                } else {
-                    sn = Build.SERIAL
-                }
+                sn = Build.getSerial()
                 if (!sn.isNullOrEmpty() && "unknown" != sn) {
                     return sn
                 }
@@ -273,7 +269,7 @@ object AndroidSystemOSUtil {
     fun getVersionCode(context: Context, packageName: String?): Long {
         try {
             if (packageName.isNullOrEmpty()) return 0L
-            return getPackageManager(context).getPackageInfo(packageName, 0)?.versionCode?.toLong() ?: 0L
+            return getPackageManager(context).getPackageInfo(packageName, 0)?.longVersionCode ?: 0L
         } catch (e: Exception) {
             return 0L
         }

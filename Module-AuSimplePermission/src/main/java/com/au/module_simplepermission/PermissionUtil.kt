@@ -302,18 +302,13 @@ fun Context.hasPhotoLibraryAccess(): Boolean {
         hasPermission(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
 }
 
-/**
- * 当前为「部分图片授权」（Android 14 Select photos）：能读到图片，但只有用户选中的子集。
- *
- * 只看 READ_MEDIA_VISUAL_USER_SELECTED 会被完整授权误判 —— 系统在完整图片授权时同样会报告该权限位，
- * 所以先排除完整图片权限。判定按图片维度：仅有视频权限不属于部分图片授权。
- * 不能写成 hasPhotoLibraryAccess() && !hasPhotoLibraryFullAccess()——
- * 后者是图片且视频的 AND 语义，只给图片权限的用户会被误判成部分授权。
- */
-fun Context.hasPhotoLibraryLimitedAccess(): Boolean =
-    !hasPhotoLibraryFullImageAccess() &&
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-        hasPermission(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+/** Android 14 部分授权按当前页面需要的媒体类型判断，系统完整授权也可能带有选中项权限位。 */
+fun Context.hasPhotoLibraryLimitedAccess(includeVideos: Boolean = false): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+        !hasPermission(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+    ) return false
+    return if (includeVideos) !hasPhotoLibraryFullAccess() else !hasPhotoLibraryFullImageAccess()
+}
 
 /** 跳转到本 App 的系统设置页，用于照片权限等引导入口。 */
 fun Context.openAppSettingsPage() {

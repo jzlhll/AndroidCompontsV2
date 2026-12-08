@@ -10,7 +10,7 @@ val isMainThread: Boolean
     get() = Looper.getMainLooper() == Looper.myLooper()
 
 /**
- * 类型转换
+ *  类型转换
  */
 inline fun <reified T> Any?.asOrNull(): T? = this as? T
 

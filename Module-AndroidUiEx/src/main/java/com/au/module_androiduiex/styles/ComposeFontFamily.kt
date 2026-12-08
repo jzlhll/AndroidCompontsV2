@@ -18,8 +18,7 @@ private lateinit var previewFontAssets: AssetManager
 private val fontAssets: AssetManager
     get() = if (Globals.isAppInitialized()) Globals.app.assets else previewFontAssets
 
-@Deprecated("仅适用于preview调试显示")
-/** Studio Preview 中注入字体 assets，避免依赖正式 Application。 */
+/** warning：仅在 Studio Preview 中调用，为字体加载提供 assets。 */
 fun bindPreviewFontAssets(assets: AssetManager) {
     previewFontAssets = assets
 }

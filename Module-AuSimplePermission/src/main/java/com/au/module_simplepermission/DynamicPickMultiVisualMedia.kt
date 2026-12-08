@@ -10,18 +10,17 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * 支持 > 1
- * 如果需要支持 >=1 使用compat版本
+ * 支持最大选择数大于 1 的动态多选。
+ *
+ * warning：调用方使用 [CompatMultiPickVisualMedia]，统一处理单选和多选。
  */
-@Deprecated("instead with CompatMultiPickVisualMedia.")
 class DynamicPickMultiVisualMedia(currentMaxItems:Int) : ActivityResultContracts.PickMultipleVisualMedia(2) //随便给一个，只是为了父类不报错。
 {
     private var mCurrentMax = currentMaxItems
-
-    init { require(currentMaxItems > 1) { "Max items must be higher than 1" } }
-
     fun setCurrentMaxItems(max:Int) {
-        require(max > 1) { "Max items must be higher than 1" }
+        if (max == 1) {
+            throw RuntimeException("max must > 1.")
+        }
         mCurrentMax = max
     }
 

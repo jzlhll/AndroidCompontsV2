@@ -5,7 +5,7 @@ import com.au.module_cached.AppDataStore
 class AppDataStoreDoubleCache(key:String, defaultValue:Double, cacheFileName: String? = null)
     : IDSReadMoreWriteLessCacheProperty<Double>(key, defaultValue), IDataStoreWrap by DataStoreWrap(cacheFileName) {
 
-    @Deprecated("Use readSuspend instead")
+    /** warning：同步读取会阻塞调用线程。优先使用 [readSuspend]。 */
     override fun read(key: String, defaultValue: Double): Double {
         return AppDataStore.readDoubleBlocked(key, defaultValue, dataStore)
     }

@@ -3,7 +3,7 @@ package com.au.module_android.simpleflow
  * 让ViewModel实现
  */
 class VMActionStore {
-    private val reducers = mutableMapOf<Class<out IStateAction>, (Any)->Unit>()
+    private val reducers = mutableMapOf<Class<out IStateAction>, (IStateAction) -> Unit>()
 
     /**
      * 可以使用stateRequest来执行；并设置到Flow上
@@ -15,6 +15,6 @@ class VMActionStore {
     }
 
     fun <ACTION: IStateAction> reduce(actionClass: Class<ACTION>, reducerBlock:(ACTION)->Unit) {
-        reducers[actionClass] = reducerBlock as (Any) -> Unit
+        reducers[actionClass] = { action -> reducerBlock(checkNotNull(actionClass.cast(action))) }
     }
 }

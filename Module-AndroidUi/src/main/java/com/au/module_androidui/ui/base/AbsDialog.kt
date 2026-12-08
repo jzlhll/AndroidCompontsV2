@@ -10,7 +10,6 @@ import android.widget.FrameLayout
 import androidx.annotation.EmptySuper
 import androidx.appcompat.app.AppCompatDialogFragment
 import androidx.fragment.app.DialogFragment
-import com.au.module_android.screenadapter.ToutiaoScreenAdapter
 import com.au.module_android.utils.asOrNull
 import com.au.module_android.utils.immersive
 import com.au.module_android.utils.isAppearanceLightForBars
@@ -56,9 +55,7 @@ abstract class AbsDialog(private val mode: DialogMode) : AppCompatDialogFragment
     var onDialogViewLayoutParamBlock: ((contentViewGroup: View, newLp: FrameLayout.LayoutParams) -> Unit)? = null
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val dialog = super.onCreateDialog(savedInstanceState).also {
-            ToutiaoScreenAdapter.attach(it)
-        }
+        val dialog = super.onCreateDialog(savedInstanceState)
 
         dialog.setOnShowListener {
             onShownBlock?.invoke(this)

@@ -76,33 +76,33 @@ fun saveFileToPublicDirectory(
     origFile: File,
     deleteOldFile: Boolean = true,
     path: String,
+    displayName: String = origFile.name,
     setContentValues: Function1<ContentValues, Unit>? = null
-) : Uri?{
+): Uri? {
     if (!origFile.isFile) return null
+    val mimeType = ExtensionMimeUtil.getMimeTypePath(displayName)
     val resolver = context.contentResolver
-    val uri = insertFileToContentResolverFile(context, origFile, origFile.name, path, setContentValues)
-        ?: return null
+    val uri = insertFileToContentResolver(
+        context, ExtensionMimeUtil.mediaTypeTo(mimeType), mimeType, displayName, path,
+    ) { values ->
+        setContentValues?.invoke(values)
+        values.put(MediaStore.MediaColumns.IS_PENDING, 1)
+    } ?: return null
+
+    var published = false
     try {
-        val output = resolver.openOutputStream(uri) ?: run {
-            resolver.delete(uri, null, null)
-            return null
-        }
-        output.use { outputStream ->
-            origFile.inputStream().buffered().use { inputStream ->
-                inputStream.copyTo(outputStream, 32 * 1024)
-            }
-        }
-    } catch (e: Exception) {
-        // 失败时移除不完整的公共文件，保留源文件供用户重试。
-        try {
-            resolver.delete(uri, null, null)
-        } catch (cleanupError: Exception) {
-            e.addSuppressed(cleanupError)
-        }
-        throw e
+        val bytes = resolver.openOutputStream(uri)?.use { output ->
+            origFile.inputStream().use { input -> input.copyTo(output) }
+        } ?: return null
+        if (bytes == 0L) return null
+        val values = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+        published = resolver.update(uri, values, null, null) > 0
+        if (!published) return null
+        if (deleteOldFile) ignoreError { origFile.delete() }
+        return uri
+    } finally {
+        if (!published) ignoreError { resolver.delete(uri, null, null) }
     }
-    if (deleteOldFile) origFile.delete()
-    return uri
 }
 
 fun deleteFromContentResolver(mediaUri: Uri) {

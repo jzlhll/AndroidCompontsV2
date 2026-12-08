@@ -164,7 +164,7 @@ public final class ViewStubPro extends View {
     public ViewStubPro setReplaceViewClass(String replaceView) {
         ReplaceView v = new ReplaceView();
         try {
-            v.mViewClass = (Class<? extends View>) Class.forName(replaceView);
+            v.mViewClass = Class.forName(replaceView).asSubclass(View.class);
         } catch (ClassNotFoundException e) {
             throw new RuntimeException(e);
         } catch (Exception e) {
@@ -196,7 +196,7 @@ public final class ViewStubPro extends View {
                 e.printStackTrace();
             }
         } else if (mReplace instanceof ReplaceViewBinding<?>) {
-            view = ((ReplaceViewBinding) mReplace).mViewBinding.getRoot();
+            view = ((ReplaceViewBinding<?>) mReplace).mViewBinding.getRoot();
             if (view.getParent() != null) {
                 throw new IllegalStateException();
             }

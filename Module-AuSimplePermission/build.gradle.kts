@@ -1,9 +1,11 @@
+import com.android.build.api.dsl.LibraryExtension
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.maven.publish)
 }
 
-android {
+extensions.configure<LibraryExtension> {
     namespace = "com.au.module_simplepermission"
 
     defaultConfig {
@@ -13,7 +15,7 @@ android {
     }
 
     buildTypes {
-        release {
+        named("release") {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

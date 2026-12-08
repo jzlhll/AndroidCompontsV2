@@ -2,7 +2,7 @@ package com.au.module_imagecompressed.compressor
 
 import android.net.Uri
 import com.au.module_android.Globals
-import com.au.module_android.log.logEx
+import com.au.module_android.log.logExNoFile
 import com.au.module_android.log.logdNoFile
 import com.au.module_android.utilsmedia.isFileScheme
 import java.io.File
@@ -93,7 +93,7 @@ object CompressCacheConstManager {
             val target = file.canonicalFile
             target.parentFile == cacheDir.canonicalFile && (!target.exists() || (target.isFile && target.delete()))
         } catch (e: Exception) {
-            logEx("ImageProcess", throwable = e) {
+            logExNoFile("ImageProcess", throwable = e) {
                 "cache delete failed: ${file.absolutePath}"
             }
             false

@@ -56,7 +56,7 @@ object AppDataStore {
         Globals.backgroundScope.launch { dataStore.edit { it[intPreferencesKey(key)] = value } }
     }
 
-    @Deprecated("use readInt instead")
+    /** warning：同步读取会阻塞调用线程。避免在主线程调用，优先使用 [readInt]。 */
     fun readIntBlocked(key:String, defaultValue: Int, dataStore: DataStore<Preferences> = Globals.app.globalDataStore) : Int {
         return runBlocking { readInt(key, defaultValue, dataStore) }
     }
@@ -91,7 +91,7 @@ object AppDataStore {
         Globals.backgroundScope.launch { dataStore.edit { it[longPreferencesKey(key)] = value } }
     }
 
-    @Deprecated("use readLong instead")
+    /** warning：同步读取会阻塞调用线程。避免在主线程调用，优先使用 [readLong]。 */
     fun readLongBlocked(key:String, defaultValue: Long, dataStore: DataStore<Preferences> = Globals.app.globalDataStore) : Long {
         return runBlocking { readLong(key, defaultValue, dataStore) }
     }
@@ -126,7 +126,7 @@ object AppDataStore {
         Globals.backgroundScope.launch { dataStore.edit { it[doublePreferencesKey(key)] = value } }
     }
 
-    @Deprecated("use readDouble instead")
+    /** warning：同步读取会阻塞调用线程。避免在主线程调用，优先使用 [readDouble]。 */
     fun readDoubleBlocked(key:String, defaultValue: Double, dataStore: DataStore<Preferences> = Globals.app.globalDataStore) : Double {
         return runBlocking { readDouble(key, defaultValue, dataStore) }
     }
@@ -161,7 +161,7 @@ object AppDataStore {
         Globals.backgroundScope.launch { dataStore.edit { it[floatPreferencesKey(key)] = value } }
     }
 
-    @Deprecated("use readFloat instead")
+    /** warning：同步读取会阻塞调用线程。避免在主线程调用，优先使用 [readFloat]。 */
     fun readFloatBlocked(key:String, defaultValue: Float, dataStore: DataStore<Preferences> = Globals.app.globalDataStore) : Float {
         return runBlocking { readFloat(key, defaultValue, dataStore) }
     }
@@ -196,7 +196,7 @@ object AppDataStore {
         Globals.backgroundScope.launch { dataStore.edit { it[booleanPreferencesKey(key)] = value } }
     }
 
-    @Deprecated("use readBoolean instead")
+    /** warning：同步读取会阻塞调用线程。避免在主线程调用，优先使用 [readBoolean]。 */
     fun readBooleanBlocked(key:String, defaultValue: Boolean, dataStore: DataStore<Preferences> = Globals.app.globalDataStore) : Boolean {
         return runBlocking { readBoolean(key, defaultValue, dataStore) }
     }
@@ -241,7 +241,7 @@ object AppDataStore {
         dataStore.edit { if (value == null) it.remove(prefKey) else it[prefKey] = value }
     }
 
-    @Deprecated("use readString instead")
+    /** warning：同步读取会阻塞调用线程。避免在主线程调用，优先使用 [readString]。 */
     fun readStringBlocked(key:String, defaultValue: String?, dataStore: DataStore<Preferences> = Globals.app.globalDataStore) : String? {
         return runBlocking { readString(key, defaultValue, dataStore) }
     }
@@ -280,7 +280,7 @@ object AppDataStore {
         }
     }
 
-    @Deprecated("use readByteArray instead")
+    /** warning：同步读取会阻塞调用线程。避免在主线程调用，优先使用 [readByteArray]。 */
     fun readByteArrayBlocked(key:String, defaultValue: ByteArray?, dataStore: DataStore<Preferences> = Globals.app.globalDataStore) : ByteArray? {
         return runBlocking { readByteArray(key, defaultValue, dataStore) }
     }

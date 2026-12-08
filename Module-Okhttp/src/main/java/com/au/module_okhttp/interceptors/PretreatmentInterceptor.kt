@@ -42,7 +42,7 @@ class PretreatmentInterceptor(
             if (request.isEventStream()) {
                 return response
             }
-            val responseBody = response.body ?: return response
+            val responseBody = response.body
             //过滤掉sse
             if (responseBody.isEventStream()) {
                 return response
@@ -95,10 +95,6 @@ class PretreatmentInterceptor(
             return null
         }
         val responseBody = response.body
-        if (responseBody == null) {
-            logdNoFile{"parseContentAndPrint response body is null"}
-            return null
-        }
         val source = responseBody.source()
         source.request(Long.MAX_VALUE) // Buffer the entire body.
         val buffer: Buffer = source.buffer

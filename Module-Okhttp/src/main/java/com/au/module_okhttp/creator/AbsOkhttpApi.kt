@@ -115,29 +115,17 @@ abstract class AbsOkhttpApi(private val cacheMgr: AbsOkhttpCacheManager = NoOkht
                 params?.forEach { (key, value) ->
                     urlBuilder.addQueryParameter(key, value.toString())
                 }
-                builder.url(urlBuilder.build())
-                when (method) {
-                    HttpMethod.GET -> builder.get()
-                    else -> {}
-                }
+                builder.url(urlBuilder.build()).get()
             }
-            else  -> {
-                val body = paramsStr.toParamsStrRequestBody()
-                builder.url(url)
-                when (method) {
-                    HttpMethod.POST -> builder.post(body)
-                    HttpMethod.PUT -> builder.put(body)
-                    HttpMethod.PATCH -> builder.patch(body)
-                    HttpMethod.DELETE -> builder.delete(body)
-                    else -> {}
-                }
+            HttpMethod.POST, HttpMethod.PUT, HttpMethod.PATCH, HttpMethod.DELETE -> {
+                builder.url(url).method(method.name, paramsStr.toParamsStrRequestBody())
             }
         }
         setupHeader(builder, needToken)
 
         val request = builder.build()
 
-        val resultStr = request.awaitHttpResultStr(OkhttpGlobal.okHttpClient(timeOutMode)) ?: "{}"
+        val resultStr = request.awaitHttpResultStr(OkhttpGlobal.okHttpClient(timeOutMode))
         logdNoFile(javaClass = this@AbsOkhttpApi.javaClass){"result [$magicCode]: $resultStr"}
 
         subScope.launch {

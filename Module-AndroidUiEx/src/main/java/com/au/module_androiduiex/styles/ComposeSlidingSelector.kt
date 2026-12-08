@@ -367,7 +367,7 @@ private suspend fun AwaitPointerEventScope.awaitSlidingModeDecision(
                 else -> null
             }
         }
-        decision ?: LongPressDecision.Canceled
+        decision
     } ?: LongPressDecision.Preview(pointerPressed = true)
 }
 

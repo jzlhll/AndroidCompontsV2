@@ -8,7 +8,7 @@ class AppDataStoreByteArrayCache(key:String, defaultValue:ByteArray = EMPTY_BYTE
         private val EMPTY_BYTE_ARRAY = byteArrayOf()
     }
 
-    @Deprecated("Use readSuspend instead")
+    /** warning：同步读取会阻塞调用线程。优先使用 [readSuspend]。 */
     override fun read(key: String, defaultValue: ByteArray): ByteArray {
         return AppDataStore.readByteArrayBlocked(key, defaultValue, dataStore) ?: defaultValue
     }

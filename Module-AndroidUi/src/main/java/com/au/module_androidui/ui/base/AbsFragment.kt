@@ -3,8 +3,11 @@ package com.au.module_androidui.ui.base
 import android.os.Bundle
 import androidx.fragment.app.Fragment
 
-/** Fragment 页面的窗口策略与对话框结果支持。 */
-@Deprecated("基础框架的一环，请使用BindingFragment或者ViewFragment")
+/**
+ * 为 Fragment 页面提供窗口策略和对话框结果支持。
+ *
+ * 业务页面应继承 `BindingFragment` 或 `ViewFragment`。
+ */
 open class AbsFragment : Fragment(), IFullWindow {
     open fun isAutoHideIme() = false
 

@@ -9,8 +9,6 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import com.au.module_android.utils.asOrNull
 import com.au.module_android.utils.isMainThread
-import java.lang.Iterable
-import java.util.Map
 import kotlin.concurrent.Volatile
 
 /**
@@ -62,7 +60,7 @@ open class NoStickLiveData<T> : RealValueLiveData<T> {
         }
     }
 
-    @Deprecated("如非必要，推荐使用setValueSafe。")
+    /** warning：业务侧优先使用 [setValueSafe]。直接调用时须在主线程执行。 */
     override fun setValue(value: T?) {
         mVersion++
         mIsPosting = false
@@ -72,7 +70,7 @@ open class NoStickLiveData<T> : RealValueLiveData<T> {
     @Volatile
     private var mIsPosting = false
 
-    @Deprecated("如非必要，推荐使用setValueSafe。")
+    /** warning：业务侧优先使用 [setValueSafe]。仅需显式异步投递时直接调用。 */
     override fun postValue(value: T?) {
         mIsPosting = true
         super.postValue(value)
@@ -102,9 +100,9 @@ open class NoStickLiveData<T> : RealValueLiveData<T> {
     }
 
     //反射拿到父类的field mObservers。
-    private var mObservers:(java.lang.Iterable<java.util.Map.Entry<*, *>>)? = null
+    private var mObservers: Iterable<*>? = null
 
-    private fun requireMObservers() : java.lang.Iterable<java.util.Map.Entry<*, *>> {
+    private fun requireMObservers(): Iterable<*> {
         val mOb = mObservers
         if (mOb == null) {
             var superClass: Class<*>? = javaClass.superclass
@@ -112,8 +110,7 @@ open class NoStickLiveData<T> : RealValueLiveData<T> {
                 if (superClass == LiveData::class.java) {
                     val field = superClass.getDeclaredField("mObservers")
                     field.isAccessible = true
-                    val o = field.get(this)
-                    mObservers = o as java.lang.Iterable<java.util.Map.Entry<*, *>>
+                    mObservers = field.get(this) as Iterable<*>
                     break
                 }
                 superClass = superClass.superclass
@@ -126,7 +123,8 @@ open class NoStickLiveData<T> : RealValueLiveData<T> {
     fun removeObserverUnStick(observer: Observer<*>) {
         requireMObservers().let { iter->
             val foundList = ArrayList<Observer<in T>>()
-            for (entry in iter) {
+            for (item in iter) {
+                val entry = item as Map.Entry<*, *>
                 val wrap = entry.key as? NoStickWrapObserver<*>
                 if (wrap != null && wrap.observer == observer) {
                     wrap.asOrNull<Observer<in T>>()?.apply {
@@ -145,7 +143,8 @@ open class NoStickLiveData<T> : RealValueLiveData<T> {
      */
     fun removeAllObservers() {
         assert(isMainThread)
-        for (entry in requireMObservers()) {
+        for (item in requireMObservers()) {
+            val entry = item as Map.Entry<*, *>
             super.removeObserver(entry.key as Observer<in T>)
         }
     }

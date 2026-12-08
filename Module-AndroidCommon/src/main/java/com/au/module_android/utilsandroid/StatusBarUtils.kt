@@ -56,12 +56,9 @@ class StatusBarUtils {
 
         private fun getStatusBarHeight2(context: Context): Int {
             var sStatusbarHeight = 0
-            val clazz: Class<*>?
-            var obj: Any? = null
             var field: Field? = null
             try {
-                clazz = Class.forName("com.android.internal.R\$dimen")
-                obj = clazz.newInstance()
+                val clazz = Class.forName("com.android.internal.R\$dimen")
                 if (XDeviceHelper.isMeizu()) {
                     try {
                         field = clazz.getField("status_bar_height_large")
@@ -75,12 +72,10 @@ class StatusBarUtils {
             } catch (t: Throwable) {
                 t.printStackTrace()
             }
-            if (field != null && obj != null) {
+            if (field != null) {
                 try {
-                    val id = field.get(obj)?.toString()?.toInt()
-                    if (id != null) {
-                        sStatusbarHeight = context.resources.getDimensionPixelSize(id)
-                    }
+                    val id = field.getInt(null)
+                    sStatusbarHeight = context.resources.getDimensionPixelSize(id)
                 } catch (t: Throwable) {
                     t.printStackTrace()
                 }

@@ -108,7 +108,10 @@ fun Activity.immersive(
     window.immersive(statusBarTextDark ?: light, navBarTextDark ?: light, statusColor, navColor)
 }
 
-@Deprecated("框架已经使用了enableEdgeToEdge()实现了往下兼容，你不需要调用该函数。在特殊地方使用[changeBarsTextColor]改变bars文字颜色即可。")
+/**
+ * warning：仅在 Dialog 等需要单独配置沉浸式布局的窗口调用。Activity 由框架配置边到边布局，
+ * 仅需调整系统栏文字颜色时使用 [changeBarsTextColor]。
+ */
 fun Window.immersive(
         statusBarTextDark: Boolean,
         navBarTextDark: Boolean,
@@ -197,6 +200,12 @@ fun Activity.getScreenFullSize() : Pair<Int, Int> {
     val m = WindowMetricsCalculator.getOrCreate().computeCurrentWindowMetrics(this)
     //computeMaximumWindowMetrics(this) 区别就是多屏，类似华为推上去的效果。不分屏就是一样的。
     return m.bounds.width() to m.bounds.height()
+}
+
+/** 按当前显示区域的最大窗口短边区分平板和手机。 */
+fun Activity.hasLargeDisplay(): Boolean {
+    val metrics = WindowMetricsCalculator.getOrCreate().computeMaximumWindowMetrics(this)
+    return min(metrics.widthDp, metrics.heightDp) >= 600f
 }
 
 /**

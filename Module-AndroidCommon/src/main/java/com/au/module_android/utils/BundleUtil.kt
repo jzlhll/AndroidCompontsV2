@@ -3,10 +3,7 @@ package com.au.module_android.utils
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
-import androidx.core.os.bundleOf
 import com.au.module_android.log.LogTag
-import org.json.JSONArray
-import org.json.JSONObject
 
 fun Bundle.putAny(key:String, value:Any, isThrowException: Boolean = true) { //按照优先级重新排布了一下。
     when (value) {
@@ -63,29 +60,6 @@ fun Bundle.putAny(key:String, value:Any, isThrowException: Boolean = true) { //�
             }
         }
     }
-}
-
-/**
- * 将jsonStr转成android的Bundle格式。
- * 目前是一种很粗糙的处理。
- * 备注：子结构jsonArray和jsonObject直接转成string填入。
- */
-private fun JSONObject.toBundle() : Bundle {
-    val keys = this.keys()
-
-    val pairs = mutableListOf<Pair<String, Any?>>()
-    keys.forEach {
-        val v = this.get(it)
-        if (v is JSONArray) {
-            pairs.add(Pair(it, v.toString()))
-        } else if (v is JSONObject) {
-            pairs.add(Pair(it, v.toString()))
-        } else {
-            pairs.add(Pair(it, v))
-        }
-    }
-
-    return bundleOf(*pairs.toTypedArray())
 }
 
 /**

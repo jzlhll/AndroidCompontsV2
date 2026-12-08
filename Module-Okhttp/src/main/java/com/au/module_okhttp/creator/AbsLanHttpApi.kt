@@ -75,7 +75,7 @@ abstract class AbsLanApi {
             .post(body)
             .build()
 
-        val resultStr = request.awaitHttpResultStr(httpClient) ?: "{}"
+        val resultStr = request.awaitHttpResultStr(httpClient)
         logdNoFile{"$magicCode result: $resultStr"}
         return resultStr
     }
@@ -124,7 +124,7 @@ abstract class AbsLanApi {
             .setupHeader(headers)
             .post(multipartBodyBuilder.build())
             .build()
-        val resultStr = request.awaitHttpResultStr(httpClient) ?: "{}"
+        val resultStr = request.awaitHttpResultStr(httpClient)
         logdNoFile{"$magicCode result: $resultStr"}
         return resultStr
     }
@@ -149,7 +149,7 @@ abstract class AbsLanApi {
             .setupHeader(headers)
             .get()
             .build()
-        val resultStr = request.awaitHttpResultStr(httpClient) ?: "{}"
+        val resultStr = request.awaitHttpResultStr(httpClient)
         logdNoFile{"$magicCode result: $resultStr"}
         return resultStr
     }

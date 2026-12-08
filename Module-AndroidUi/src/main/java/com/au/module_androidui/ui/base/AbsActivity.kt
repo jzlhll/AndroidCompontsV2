@@ -8,14 +8,12 @@ import androidx.annotation.CallSuper
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.doOnAttach
-import com.au.module_android.screenadapter.ToutiaoScreenAdapter
 import com.au.module_android.utils.*
 import com.au.module_androidui.ui.applyWindowInsets
 
 open class AbsActivity : AppCompatActivity(), IFullWindow {
     @CallSuper
     override fun onCreate(savedInstanceState: Bundle?) {
-        ToutiaoScreenAdapter.attach(this)
         enableEdgeToEdgeFix()
         super.onCreate(savedInstanceState)
 

@@ -65,15 +65,15 @@ suspend inline fun <reified T> Request.awaitHttpResult(
 suspend fun Request.awaitHttpResultStr(
     client: OkHttpClient = okHttpClient(),
     callBlock: ((Call) -> Unit) = { },
-): String? {
+): String {
     return awaitHttpResponse(client, callBlock).bodyString()
 }
 
-fun httpResponseCallbackFlow(request:Request, client: OkHttpClient = okHttpClient()) = callbackFlow {
+fun httpResponseCallbackFlow(request:Request, client: OkHttpClient = okHttpClient()) = callbackFlow<String?> {
     val call = client.newCall(request)
     try {
         val response = call.execute()
-        send(response.body?.string())
+        send(response.body.string())
     } catch (e: Throwable) {
         val ne = if (e is UnknownHostException) {
             NoNetworkException()
@@ -90,10 +90,10 @@ inline fun <reified T> Response.parseJson() : T {
     return when (T::class.java) {
         Response::class.java -> this as T
         ResponseBody::class.java -> this.body as T
-        String::class.java -> this.body!!.string() as T
+        String::class.java -> this.body.string() as T
         else -> {
-            val bodyStr = this.body?.string()
-            if (bodyStr.isNullOrBlank()) {
+            val bodyStr = this.body.string()
+            if (bodyStr.isBlank()) {
                 throw ResponseErrorException(this.code, this.message)
             } else {
                 bodyStr.fromGson<T>() as T
@@ -105,8 +105,8 @@ inline fun <reified T> Response.parseJson() : T {
 /**
  * 结果转换
  */
-fun Response.bodyString() : String? {
-    return this.body?.string()
+fun Response.bodyString(): String {
+    return this.body.string()
 }
 
 /**

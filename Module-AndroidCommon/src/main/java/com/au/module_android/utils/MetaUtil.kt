@@ -24,8 +24,7 @@ class MetaUtil private constructor() {
                 val appInfo = context.applicationContext.packageManager.getApplicationInfo(
                     context.applicationContext.packageName, PackageManager.GET_META_DATA
                 )
-                val value = appInfo.metaData.getInt(metaDataName, defaultValue)
-                value ?: defaultValue
+                appInfo.metaData?.getInt(metaDataName, defaultValue) ?: defaultValue
             } catch (e: PackageManager.NameNotFoundException) {
                 e.printStackTrace()
                 defaultValue

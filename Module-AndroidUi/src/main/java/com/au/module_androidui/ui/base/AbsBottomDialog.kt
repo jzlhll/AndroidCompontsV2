@@ -12,7 +12,6 @@ import android.view.Window
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updatePadding
-import com.au.module_android.screenadapter.ToutiaoScreenAdapter
 import com.au.module_android.utils.applyWindowInsets
 import com.au.module_android.utils.asOrNull
 import com.au.module_android.utils.dpFloat
@@ -55,9 +54,10 @@ abstract class AbsBottomDialog(private val hasEditText:Boolean)
     override var createdDialog : Dialog? = null
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val sheetDialog = BeforeDismissBottomSheetDialog(requireContext(), com.au.module_androidcolor.R.style.StyleBottomSheetDialogTheme).also {
-            ToutiaoScreenAdapter.attach(it)
-        }
+        val sheetDialog = BeforeDismissBottomSheetDialog(
+            requireContext(),
+            com.au.module_androidcolor.R.style.StyleBottomSheetDialogTheme,
+        )
         createdDialog = sheetDialog
         sheetDialog.behavior.skipCollapsed = true
         sheetDialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED

@@ -135,7 +135,9 @@ inline fun <reified T : Parcelable> Intent.parcelableArrayExtraCompat(key: Strin
     if (VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         return getParcelableArrayExtra<T>(key, T::class.java)
     }
-    return getParcelableArrayExtra(key) as Array<T>?
+    val items = getParcelableArrayExtra(key) ?: return null
+    // 旧接口可能返回 Parcelable[]，这里用 T 作为新数组的运行时元素类型。
+    return Array(items.size) { index -> items[index] as T }
 }
 
 inline fun <reified T : Parcelable> Intent.parcelableArrayListExtraCompat(key: String): ArrayList<T>? {

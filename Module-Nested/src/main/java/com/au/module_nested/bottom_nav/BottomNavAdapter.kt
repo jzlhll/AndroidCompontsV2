@@ -15,7 +15,7 @@ import com.au.module_android.utils.asOrNull
  * @date :2023/11/6 14:51
  * @description:
  */
-class BottomNavAdapter<VB:ViewBinding>(data:List<BottomPageBean>, private val viewBindingClazz:Class<out ViewBinding>)
+class BottomNavAdapter<VB:ViewBinding>(data:List<BottomPageBean>, private val viewBindingClazz:Class<out VB>)
     : BindRcvAdapter<BottomPageBean, BottomNavHolder<VB>>() {
 
     private lateinit var onBindViewHolderFun:((VB, BottomPageBean)->Unit)
@@ -90,7 +90,7 @@ class BottomNavAdapter<VB:ViewBinding>(data:List<BottomPageBean>, private val vi
         //每次新建一个click进去
         holder.binding.root.setOnClickListener(null)
         holder.binding.root.onTagClick(tag=position, wrapClick = bottomItemRootViewClick)
-        onBindViewHolderFun.invoke(holder.binding as VB, b)
+        onBindViewHolderFun.invoke(holder.binding, b)
 
         val apply = this.switchBtnAnimObjectApply
         if (apply != null) {
@@ -99,4 +99,4 @@ class BottomNavAdapter<VB:ViewBinding>(data:List<BottomPageBean>, private val vi
     }
 }
 
-class BottomNavHolder<VB:ViewBinding>(itemView:VB) : BindViewHolder<BottomPageBean, ViewBinding>(itemView)
+class BottomNavHolder<VB:ViewBinding>(itemView:VB) : BindViewHolder<BottomPageBean, VB>(itemView)

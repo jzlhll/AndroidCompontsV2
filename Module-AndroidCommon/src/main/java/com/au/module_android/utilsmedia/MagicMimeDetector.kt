@@ -1,8 +1,21 @@
+/*
+* Created by [email] on 2026/05/22.
+*
+* Copyright (C) 2026 [imagecho.ai]. All Rights Reserved.
+*
+* This software is proprietary and confidential. Unauthorized use, copying,
+* modification, or distribution is prohibited without prior written consent.
+*
+* For inquiries, contact: [contacts@imagecho.ai]
+*/
 package com.au.module_android.utilsmedia
 
 import android.webkit.MimeTypeMap
 import com.au.module_android.utils.ignoreError
 import java.io.File
+import java.io.InputStream
+import java.nio.ByteBuffer
+import kotlin.math.min
 
 /**
  * 通过文件头魔数探测 MIME 类型或扩展名（无后缀文件场景）。
@@ -65,6 +78,13 @@ object MagicMimeDetector {
         return mimeToExtension(detectVideoMimeType(file))
     }
 
+    /** 从流头探测视频 MIME 类型，无法识别时返回 null。输入流由调用方关闭。 */
+    fun detectVideoMimeType(input: InputStream): String? {
+        return readHeader(input)?.let { (buffer, bytesRead) ->
+            detectVideoFromHeader(buffer, bytesRead)
+        }
+    }
+
     private fun mimeToExtension(mime: String?): String? {
         if (mime == null) {
             return null
@@ -104,16 +124,18 @@ object MagicMimeDetector {
         if (!file.isFile || file.length() < 4) {
             return null
         }
-        return ignoreError {
-            file.inputStream().use { input ->
-                val buffer = ByteArray(HEADER_SIZE)
-                val bytesRead = input.read(buffer)
-                if (bytesRead < 4) {
-                    return@ignoreError null
-                }
-                buffer to bytesRead
-            }
+        return ignoreError { file.inputStream().use(::readHeader) }
+    }
+
+    private fun readHeader(input: InputStream): Pair<ByteArray, Int>? {
+        val buffer = ByteArray(HEADER_SIZE)
+        var bytesRead = 0
+        while (bytesRead < buffer.size) {
+            val count = input.read(buffer, bytesRead, buffer.size - bytesRead)
+            if (count <= 0) break
+            bytesRead += count
         }
+        return if (bytesRead >= 4) buffer to bytesRead else null
     }
 
     private fun detectImageFromHeader(buffer: ByteArray, bytesRead: Int): String? {
@@ -204,7 +226,9 @@ object MagicMimeDetector {
 
     private fun detectVideoFromHeader(buffer: ByteArray, bytesRead: Int): String? {
         // MP4 / MOV / M4V / 3GP（ISO BMFF ftyp）
-        detectVideoFromFtyp(buffer, bytesRead)?.let { return it }
+        if (bytesRead >= 8 && matchAt(buffer, 4, 0x66, 0x74, 0x79, 0x70)) {
+            return detectVideoFromFtyp(buffer, bytesRead)
+        }
         // MOV：mdat/moov 在前的旧式 QuickTime
         if (matchAt(buffer, 0, 0x6D, 0x6F, 0x6F, 0x76)) {
             return "video/quicktime"
@@ -323,11 +347,28 @@ object MagicMimeDetector {
     }
 
     private fun detectVideoFromFtyp(buffer: ByteArray, bytesRead: Int): String? {
-        if (bytesRead >= 12 && matchAt(buffer, 4, 0x66, 0x74, 0x79, 0x70)) {
-            return mimeFromFtypVideo(buffer, bytesRead, brandOffset = 8)
+        val header = ByteBuffer.wrap(buffer, 0, bytesRead)
+        val size = header.int.toLong() and 0xffff_ffffL
+        header.position(8)
+        val boxSize = when (size) {
+            0L -> bytesRead.toLong()
+            1L -> {
+                if (header.remaining() < Long.SIZE_BYTES) return null
+                header.long
+            }
+            else -> size
         }
-        if (bytesRead >= 8 && matchAt(buffer, 0, 0x66, 0x74, 0x79, 0x70)) {
-            return mimeFromFtypVideo(buffer, bytesRead, brandOffset = 4)
+        val brandOffset = header.position()
+        val compatibleBrandsStart = brandOffset + 8
+        val boxEnd = min(boxSize, bytesRead.toLong())
+        if (compatibleBrandsStart > boxEnd) return null
+
+        videoMimeFromBrand(brandAt(buffer, brandOffset))?.let { return it }
+        // 主品牌后是版本号。兼容品牌只在当前 ftyp 范围内读取。
+        var offset = compatibleBrandsStart
+        while (offset + 4 <= boxEnd) {
+            videoMimeFromBrand(brandAt(buffer, offset))?.let { return it }
+            offset += 4
         }
         return null
     }
@@ -350,21 +391,6 @@ object MagicMimeDetector {
             }
         }
         return mapBrand(brandAt(buffer, brandOffset))
-    }
-
-    private fun mimeFromFtypVideo(buffer: ByteArray, bytesRead: Int, brandOffset: Int): String {
-        if (bytesRead < brandOffset + 4) {
-            return "video/mp4"
-        }
-        var off = brandOffset
-        while (off + 4 <= bytesRead) {
-            videoMimeFromBrand(brandAt(buffer, off))?.let { return it }
-            off += 4
-            if (off > brandOffset + 20) {
-                break
-            }
-        }
-        return videoMimeFromBrand(brandAt(buffer, brandOffset)) ?: "video/mp4"
     }
 
     private fun imageMimeFromBrand(brand: String): String? {

@@ -107,7 +107,7 @@ abstract class SelectListFragment<B: SelectListItem> : ViewFragment() {
         for (child in children) {
             if (child.tag is SelectListItem) {
                 if (child.tag == oldCur) {
-                    bindItemView(child, oldCur as B, false)
+                    bindItemView(child, oldCur, false)
                 } else if (child.tag == newCur) {
                     bindItemView(child, newCur as B, true)
                 }

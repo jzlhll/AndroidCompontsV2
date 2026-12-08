@@ -5,7 +5,7 @@ import android.text.TextPaint
 import android.text.style.MetricAffectingSpan
 import com.au.module_androidui.widget.FontMode
 
-/** 局部文字沿用当前字体族，以统一字重匹配自定义字体和系统 fallback。 */
+/** 局部文字沿用当前字体族，以统一字重匹配品牌字体和系统 fallback。 */
 class CustomFontStyleSpan(private val mode: FontMode) : MetricAffectingSpan() {
     override fun updateDrawState(tp: TextPaint) {
         applyFontStyle(tp)

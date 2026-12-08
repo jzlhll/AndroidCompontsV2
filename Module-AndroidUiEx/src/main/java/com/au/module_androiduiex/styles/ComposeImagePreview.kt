@@ -145,6 +145,7 @@ fun ComposeImagePreviewContainer(
     onExpandDragCancel: (() -> Unit)? = null,
     onImageBoundsChanged: ((Rect) -> Unit)? = null,
     onSingleTap: (() -> Unit)? = null,
+    panAcrossFullViewport: Boolean = false,
     imageContent: @Composable (width: Dp, height: Dp) -> Unit,
 ) {
     var lastTapUpTime by remember(previewKey) { mutableLongStateOf(0L) }
@@ -226,8 +227,11 @@ fun ComposeImagePreviewContainer(
         )
         val currentImageWidthPx by rememberUpdatedState(imageWidthPx)
         val currentImageHeightPx by rememberUpdatedState(imageHeightPx)
-        val currentAvailableWidthPx by rememberUpdatedState(availableWidthPx)
-        val currentAvailableHeightPx by rememberUpdatedState(availableHeightPx)
+        val panViewport by rememberUpdatedState(
+            if (panAcrossFullViewport) Rect(0f, 0f, containerWidthPx, containerHeightPx)
+            else Rect(imageCenter.x - availableWidthPx / 2, innerTopPx,
+                imageCenter.x + availableWidthPx / 2, innerTopPx + availableHeightPx)
+        )
         val currentImageCenter by rememberUpdatedState(imageCenter)
         val currentMaximumImageScale by rememberUpdatedState(maximumImageScale)
 
@@ -250,8 +254,7 @@ fun ComposeImagePreviewContainer(
                 if (!currentGesturesEnabled) return@awaitEachGesture
                 val gestureImageWidthPx = currentImageWidthPx
                 val gestureImageHeightPx = currentImageHeightPx
-                val gestureAvailableWidthPx = currentAvailableWidthPx
-                val gestureAvailableHeightPx = currentAvailableHeightPx
+                val viewport = panViewport
                 val gestureImageCenter = currentImageCenter
                 val secondTapInterval = down.uptimeMillis - lastTapUpTime
                 val isSecondTap = lastTapUpTime > 0L &&
@@ -336,11 +339,8 @@ fun ComposeImagePreviewContainer(
                                         shouldHandOffToParent(
                                             pan = accumulatedPan,
                                             imageOffset = currentPreviewState.imageOffset,
-                                            imageScale = currentPreviewState.imageScale,
-                                            imageWidth = gestureImageWidthPx,
-                                            imageHeight = gestureImageHeightPx,
-                                            availableWidth = gestureAvailableWidthPx,
-                                            availableHeight = gestureAvailableHeightPx,
+                                            bounds = imagePanBounds(viewport, gestureImageCenter, gestureImageWidthPx,
+                                                gestureImageHeightPx, currentPreviewState.imageScale),
                                         )
                                 }
                             }
@@ -381,13 +381,11 @@ fun ComposeImagePreviewContainer(
                                     centroidOffset * (1 - scaleChange) +
                                     panChange
                                 currentPreviewState.imageScale = nextScale
-                                currentPreviewState.imageOffset = limitImageOffset(
-                                    offset = nextOffset,
-                                    imageScale = nextScale,
-                                    imageWidth = gestureImageWidthPx,
-                                    imageHeight = gestureImageHeightPx,
-                                    availableWidth = gestureAvailableWidthPx,
-                                    availableHeight = gestureAvailableHeightPx,
+                                val bounds = imagePanBounds(viewport, gestureImageCenter, gestureImageWidthPx,
+                                    gestureImageHeightPx, nextScale)
+                                currentPreviewState.imageOffset = Offset(
+                                    min(max(nextOffset.x, bounds.left), bounds.right),
+                                    min(max(nextOffset.y, bounds.top), bounds.bottom),
                                 )
                             }
                             event.changes.forEach { change ->
@@ -485,38 +483,26 @@ fun ComposeImagePreviewContainer(
     }
 }
 
-private fun shouldHandOffToParent(
-    pan: Offset,
-    imageOffset: Offset,
-    imageScale: Float,
-    imageWidth: Float,
-    imageHeight: Float,
-    availableWidth: Float,
-    availableHeight: Float,
-): Boolean {
-    val maxHorizontalOffset = max(0f, (imageWidth * imageScale - availableWidth) / 2)
-    val maxVerticalOffset = max(0f, (imageHeight * imageScale - availableHeight) / 2)
+private fun shouldHandOffToParent(pan: Offset, imageOffset: Offset, bounds: Rect): Boolean {
     return if (abs(pan.x) >= abs(pan.y)) {
-        pan.x > 0f && imageOffset.x >= maxHorizontalOffset - EdgeTolerancePx ||
-            pan.x < 0f && imageOffset.x <= -maxHorizontalOffset + EdgeTolerancePx
+        pan.x > 0f && imageOffset.x >= bounds.right - EdgeTolerancePx ||
+            pan.x < 0f && imageOffset.x <= bounds.left + EdgeTolerancePx
     } else {
-        pan.y > 0f && imageOffset.y >= maxVerticalOffset - EdgeTolerancePx ||
-            pan.y < 0f && imageOffset.y <= -maxVerticalOffset + EdgeTolerancePx
+        pan.y > 0f && imageOffset.y >= bounds.bottom - EdgeTolerancePx ||
+            pan.y < 0f && imageOffset.y <= bounds.top + EdgeTolerancePx
     }
 }
 
-private fun limitImageOffset(
-    offset: Offset,
-    imageScale: Float,
-    imageWidth: Float,
-    imageHeight: Float,
-    availableWidth: Float,
-    availableHeight: Float,
-): Offset {
-    val maxHorizontalOffset = max(0f, (imageWidth * imageScale - availableWidth) / 2)
-    val maxVerticalOffset = max(0f, (imageHeight * imageScale - availableHeight) / 2)
-    return Offset(
-        x = max(-maxHorizontalOffset, min(maxHorizontalOffset, offset.x)),
-        y = max(-maxVerticalOffset, min(maxVerticalOffset, offset.y)),
-    )
+private fun imagePanBounds(viewport: Rect, center: Offset, width: Float, height: Float, scale: Float): Rect {
+    fun axisBounds(start: Float, end: Float, center: Float, halfSize: Float): ClosedFloatingPointRange<Float> {
+        val alignStart = start + halfSize - center
+        val alignEnd = end - halfSize - center
+        if (alignEnd <= alignStart) return alignEnd..alignStart
+        // Keep the resting center until a growing edge reaches the viewport.
+        val offset = min(max(0f, alignStart), alignEnd)
+        return offset..offset
+    }
+    val horizontal = axisBounds(viewport.left, viewport.right, center.x, width * scale / 2)
+    val vertical = axisBounds(viewport.top, viewport.bottom, center.y, height * scale / 2)
+    return Rect(horizontal.start, vertical.start, horizontal.endInclusive, vertical.endInclusive)
 }

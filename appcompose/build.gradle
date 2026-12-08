@@ -4,14 +4,14 @@ plugins {
 }
 
 android {
-    namespace 'com.au.appcompose'
+    namespace = 'com.au.appcompose'
 
     defaultConfig {
-        applicationId "com.au.appcompose"
+        applicationId = "com.au.appcompose"
         minSdk=gradle.ext.minSdk
         targetSdk=gradle.ext.targetSdk
-        versionCode 1
-        versionName "1.0"
+        versionCode = 1
+        versionName = "1.0"
     }
 
     buildTypes {
@@ -25,7 +25,7 @@ android {
         targetCompatibility=gradle.ext.targetCompatibility
     }
     buildFeatures {
-        compose true
+        compose = true
     }
 }
 

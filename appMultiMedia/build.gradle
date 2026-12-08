@@ -3,14 +3,14 @@ plugins {
 }
 
 android {
-    namespace 'com.au.audiorecordplayer'
+    namespace = 'com.au.audiorecordplayer'
 
     defaultConfig {
-        applicationId "com.au.audiorecordplayer"
-        minSdk 29
-        targetSdk 36
-        versionCode 1
-        versionName "1.0"
+        applicationId = "com.au.audiorecordplayer"
+        minSdk = 29
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0"
     }
 
     buildTypes {

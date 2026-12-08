@@ -7,13 +7,13 @@ android {
     namespace='com.au.jobstudy'
 
     defaultConfig {
-        applicationId "com.au.jobstudy"
+        applicationId = "com.au.jobstudy"
         minSdk=gradle.ext.minSdk
-        targetSdk gradle.ext.targetSdk
-        versionCode 1
-        versionName "1.0"
+        targetSdk = gradle.ext.targetSdk
+        versionCode = 1
+        versionName = "1.0"
 
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {

@@ -46,14 +46,15 @@ fun <T : ViewBinding> createViewBinding(self: Class<*>, inflater: LayoutInflater
     }
     if (clz == null) throw IllegalArgumentException("需要一个ViewBinding类型的泛型")
     return try {
-        clz.getMethod(
+        val binding = clz.getMethod(
             "inflate",
             LayoutInflater::class.java,
             ViewGroup::class.java,
             Boolean::class.java
-        ).invoke(null, inflater, container, attach) as T
+        ).invoke(null, inflater, container, attach)
+        checkNotNull(clz.cast(binding))
     } catch (_ : NoSuchMethodException) {
-        createViewBindingMerged(clz, inflater, container)
+        inflateMergedViewBinding(clz, inflater, container)
     }
 }
 
@@ -67,11 +68,20 @@ fun <T : ViewBinding> createViewBindingMerged(self: Class<*>, inflater: LayoutIn
         }
     }
     if (clz == null) throw IllegalArgumentException("需要一个ViewBinding类型的泛型")
-    return clz.getMethod(
+    return inflateMergedViewBinding(clz, inflater, container)
+}
+
+private fun <T : ViewBinding> inflateMergedViewBinding(
+    bindingClass: Class<T>,
+    inflater: LayoutInflater,
+    container: ViewGroup?,
+): T {
+    val binding = bindingClass.getMethod(
         "inflate",
         LayoutInflater::class.java,
         ViewGroup::class.java
-    ).invoke(null, inflater, container) as T
+    ).invoke(null, inflater, container)
+    return checkNotNull(bindingClass.cast(binding))
 }
 
 /**
@@ -79,19 +89,17 @@ fun <T : ViewBinding> createViewBindingMerged(self: Class<*>, inflater: LayoutIn
  */
 fun <T : ViewBinding> createViewBindingT2(self: Class<*>, inflater: LayoutInflater, container:ViewGroup, isContentMergeXml:Boolean): T {
     val clz: Class<T> = findViewBinding(self, 1) ?: throw IllegalArgumentException("需要一个ViewBinding类型的泛型") //不再向上去找
-    return if (isContentMergeXml) {
-        clz.getMethod("inflate",
-            LayoutInflater::class.java,
-            ViewGroup::class.java).invoke(null, inflater, container) as T
-    } else {
-        //如果这里报错了，你需要检查你是否在xml中使用了merge标签。在框架中需要指定contentMergeXml为true
-        clz.getMethod(
-            "inflate",
-            LayoutInflater::class.java,
-            ViewGroup::class.java,
-            Boolean::class.java
-        ).invoke(null, inflater, null, false) as T
+    if (isContentMergeXml) {
+        return inflateMergedViewBinding(clz, inflater, container)
     }
+
+    val binding = clz.getMethod(
+        "inflate",
+        LayoutInflater::class.java,
+        ViewGroup::class.java,
+        Boolean::class.java
+    ).invoke(null, inflater, null, false)
+    return checkNotNull(clz.cast(binding))
 }
 
 /**

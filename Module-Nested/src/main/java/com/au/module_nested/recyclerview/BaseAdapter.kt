@@ -219,14 +219,14 @@ abstract class BaseAdapter<DATA: IViewTypeBean, VH: BindViewHolder<DATA, *>> : R
         return o as VB
     }
 
-    fun <VB:ViewBinding> create(clazz:Class<out ViewBinding>, parent: ViewGroup):VB {
-        val o = clazz.getMethod(
+    fun <VB : ViewBinding> create(clazz: Class<out VB>, parent: ViewGroup): VB {
+        val binding = clazz.getMethod(
             "inflate",
             LayoutInflater::class.java,
             ViewGroup::class.java,
             Boolean::class.javaPrimitiveType
         ).invoke(null, LayoutInflater.from(parent.context), parent, false)
-        return o as VB
+        return checkNotNull(clazz.cast(binding))
     }
 
     override fun onViewDetachedFromWindow(holder: VH) {

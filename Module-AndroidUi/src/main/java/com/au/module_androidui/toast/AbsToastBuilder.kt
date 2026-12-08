@@ -10,6 +10,9 @@ import com.au.module_androidui.ui.base.IBaseDialog
 import com.au.module_androidui.ui.base.findDialog
 
 abstract class AbsToastBuilder<T>{
+    /** 链式配置方法返回的当前构建器实例。 */
+    protected abstract val self: T
+
     // 在主线程展示时解析承载目标，避免调用线程提前访问窗口或 Fragment。
     protected var decorViewProvider: (() -> ViewGroup?)? = null
 
@@ -25,26 +28,26 @@ abstract class AbsToastBuilder<T>{
      */
     fun setOnActivity(activity: Activity?) : T {
         decorViewProvider = { activity?.window?.decorView.asOrNull() }
-        return this as T
+        return self
     }
     /**
      * 其一：从Fragment中调用
      */
     fun setOnFragment(fragment: Fragment) : T {
         decorViewProvider = { fragment.activity?.window?.decorView.asOrNull() }
-        return this as T
+        return self
     }
 
     fun setOnFragmentDialog(contentFragment: Fragment) : T {
         decorViewProvider = {
             findDialog(contentFragment).asOrNull<IBaseDialog>()?.findToastViewGroup()
         }
-        return this as T
+        return self
     }
 
     fun setOnViewGroup(viewGroup: ViewGroup?) : T {
         decorViewProvider = { viewGroup }
-        return this as T
+        return self
     }
 
     /**
@@ -54,7 +57,7 @@ abstract class AbsToastBuilder<T>{
         decorViewProvider = {
             CommonInitApplication.foregroundActivity?.window?.peekDecorView() as? ViewGroup
         }
-        return this as T
+        return self
     }
 
     /**
@@ -67,17 +70,17 @@ abstract class AbsToastBuilder<T>{
 
     fun setSpanned(spanned: Spanned) : T {
         mSpanned = spanned
-        return this as T
+        return self
     }
 
     fun setDuration(duration: Long) : T {
         mDuration = duration
-        return this as T
+        return self
     }
 
     fun setAlwaysShown(shown:Boolean) : T {
         mAlwaysShown = shown
-        return this as T
+        return self
     }
 
     abstract fun toast()

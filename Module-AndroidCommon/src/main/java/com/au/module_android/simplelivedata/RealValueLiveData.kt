@@ -13,7 +13,7 @@ import kotlin.concurrent.Volatile
  */
 open class RealValueLiveData<T> : LiveData<T> {
     @Volatile
-    private var mRealData: Any? = null
+    private var mRealData: T? = null
     constructor(value: T) : super(value) {
         mRealData = value
     }
@@ -35,10 +35,7 @@ open class RealValueLiveData<T> : LiveData<T> {
      * 真实的变量。区别与getValue。
      */
     val realValue: T?
-        get() {
-            val realData = mRealData ?: return null
-            return realData as T
-        }
+        get() = mRealData
 
     /**
      * 真实的变量。区别与getValue。

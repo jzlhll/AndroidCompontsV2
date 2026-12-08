@@ -11,13 +11,13 @@ android {
     namespace = 'com.allan.androidlearning'
 
     defaultConfig {
-        applicationId "com.allan.androidlearning"
+        applicationId = "com.allan.androidlearning"
         minSdk = gradle.ext.minSdk
-        targetSdk gradle.ext.targetSdk
-        versionCode 2
-        versionName "2.0.0"
+        targetSdk = gradle.ext.targetSdk
+        versionCode = 2
+        versionName = "2.0.0"
 
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
 //
 //        javaCompileOptions {

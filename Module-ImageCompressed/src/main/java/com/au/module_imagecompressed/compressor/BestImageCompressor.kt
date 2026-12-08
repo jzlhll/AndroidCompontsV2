@@ -2,7 +2,7 @@ package com.au.module_imagecompressed.compressor
 
 import android.graphics.Bitmap
 import androidx.exifinterface.media.ExifInterface
-import com.au.module_android.log.logEx
+import com.au.module_android.log.logExNoFile
 import com.au.module_imagecompressed.compressor.imagesource.IImageSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -137,7 +137,7 @@ class BestImageCompressor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                logEx(TAG, throwable = e) { "compress failed" }
+                logExNoFile(TAG, throwable = e) { "compress failed" }
                 null
             } finally {
                 if (!completed) outputFile?.let { CompressCacheConstManager.delete(it) }

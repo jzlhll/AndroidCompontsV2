@@ -1,10 +1,12 @@
+import com.android.build.api.dsl.LibraryExtension
+
 plugins {
     id("com.android.library")
 
     alias(libs.plugins.maven.publish)
 }
 
-android {
+extensions.configure<LibraryExtension> {
     namespace = "com.au.module_android"
     lint.targetSdk = gradle.extra["targetSdk"] as Int
 
@@ -15,7 +17,7 @@ android {
     }
 
     buildTypes {
-        release {
+        named("release") {
             //是否混淆
             isMinifyEnabled = false
             // 压缩资源，必须开启isMinifyEnabled才有用
@@ -33,7 +35,7 @@ android {
             //     debugSymbolLevel = "FULL" // 或者 "SYMBOL_TABLE"
             // }
         }
-        debug {
+        named("debug") {
             // 是否混淆
             isMinifyEnabled = false
             // 压缩资源，必须开启isMinifyEnabled才有用

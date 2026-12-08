@@ -1,8 +1,10 @@
+import com.android.build.api.dsl.LibraryExtension
+
 plugins {
     id("com.android.library")
 }
 
-android {
+extensions.configure<LibraryExtension> {
     namespace = "com.au.module_nested"
 
     defaultConfig {
@@ -11,7 +13,7 @@ android {
     }
 
     buildTypes {
-        release {
+        named("release") {
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

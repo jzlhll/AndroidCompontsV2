@@ -113,7 +113,8 @@ class MediaQueryManager(
     suspend fun queryAllImageAndVideo(
         album: Album? = null,
         limit: Int? = null,
-        ignoreScreenshots: Boolean = false
+        ignoreScreenshots: Boolean = false,
+        requireCursor: Boolean = false,
     ): List<MediaFile> = withContext(Dispatchers.IO) {
         val mediaList = mutableListOf<MediaFile>()
         // 图片/视频通用投影列
@@ -121,6 +122,7 @@ class MediaQueryManager(
             FileColumns._ID,
             FileColumns.DISPLAY_NAME,
             FileColumns.MIME_TYPE,
+            FileColumns.MEDIA_TYPE,
             FileColumns.SIZE,
             FileColumns.DATE_MODIFIED,
             FileColumns.BUCKET_ID,
@@ -135,24 +137,19 @@ class MediaQueryManager(
         val selectionArgs = mutableListOf<String>()
 
         // 筛选媒体类型
-        val mediaTypes = listOf(FileColumns.MEDIA_TYPE_IMAGE, FileColumns.MEDIA_TYPE_VIDEO)
-        selectionBuilder.append("${FileColumns.MEDIA_TYPE} IN (${mediaTypes.joinToString(",") { "?" }})")
-        mediaTypes.forEach { selectionArgs.add(it.toString()) }
+        selectionBuilder.append("${FileColumns.MEDIA_TYPE} IN (?, ?)")
+        selectionArgs.add(FileColumns.MEDIA_TYPE_IMAGE.toString())
+        selectionArgs.add(FileColumns.MEDIA_TYPE_VIDEO.toString())
         // 筛选指定相册
         addAlbumFilter(selectionBuilder, selectionArgs, album)
         addSupportedImageFilter(selectionBuilder, selectionArgs, includeVideos = true)
         addScreenshotFilter(selectionBuilder, selectionArgs, ignoreScreenshots)
 
-        val baseSortOrder = "${FileColumns.DATE_MODIFIED} DESC"
-        val sortOrder = if (limit != null && limit > 0) "$baseSortOrder LIMIT $limit" else baseSortOrder
-
-        val cursor = contentResolver.query(
-            MediaStore.Files.getContentUri("external"),
-            projection,
-            selectionBuilder.toString(),
-            selectionArgs.toTypedArray(),
-            sortOrder
+        val cursor = queryMediaWithLimit(
+            MediaStore.Files.getContentUri("external"), projection, selectionBuilder.toString(),
+            selectionArgs.toTypedArray(), FileColumns.DATE_MODIFIED, limit,
         )
+        if (requireCursor && cursor == null) throw IllegalStateException("MediaStore media query returned no cursor")
         // 解析Cursor为MediaFile
         cursor?.use { mediaList.addAll(parseMediaCursor(it)) }
         return@withContext mediaList
@@ -416,6 +413,7 @@ class MediaQueryManager(
         // 获取所有列索引（全量使用getColumnIndex）
         val idIndex = cursor.getColumnIndex(MediaStore.MediaColumns._ID)
         val nameIndex = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+        val mediaTypeIndex = cursor.getColumnIndex(FileColumns.MEDIA_TYPE)
         val mimeTypeIndex = cursor.getColumnIndex(MediaStore.MediaColumns.MIME_TYPE)
         val sizeIndex = cursor.getColumnIndex(MediaStore.MediaColumns.SIZE)
         val modifyTimeIndex = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_MODIFIED)
@@ -453,7 +451,9 @@ class MediaQueryManager(
                     height = height,
                     orientation = orientation,
                     isCamera = isCameraRelativePath(relativePath),
-                    isScreenshot = isScreenshotRelativePath(relativePath)
+                    isScreenshot = isScreenshotRelativePath(relativePath),
+                    isVideo = cursor.getIntOrNull(mediaTypeIndex)?.let { it == FileColumns.MEDIA_TYPE_VIDEO }
+                        ?: (mimeType?.startsWith("video/") == true),
                 )
             )
         }

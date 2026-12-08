@@ -7,11 +7,11 @@ android {
     namespace='com.allan.autoclickfloat'
 
     defaultConfig {
-        applicationId "com.allan.autoclickfloat"
+        applicationId = "com.allan.autoclickfloat"
         minSdk=31
-        targetSdk gradle.ext.targetSdk
-        versionCode 1
-        versionName "1.0"
+        targetSdk = gradle.ext.targetSdk
+        versionCode = 1
+        versionName = "1.0"
     }
 
     buildTypes {
