@@ -17,6 +17,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.DialogFragment
 import androidx.window.layout.WindowMetricsCalculator
 import com.au.module_android.isNightMode
+import kotlin.math.min
 
 //参考资料
 //https://developer.android.google.cn/develop/ui/views/layout/edge-to-edge?hl=zh-cn

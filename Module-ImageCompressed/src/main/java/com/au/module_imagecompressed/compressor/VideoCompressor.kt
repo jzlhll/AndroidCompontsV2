@@ -40,10 +40,10 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
-private const val MAX_VIDEO_BITRATE = 12_000_000
+private const val MAX_VIDEO_BITRATE = 8_000_000
 private const val MAX_FRAME_RATE = 30
-private const val MAX_VIDEO_LONG_SIDE = 3072
-private const val MAX_VIDEO_SHORT_SIDE = 1728
+private const val MAX_2K_VIDEO_LONG_SIDE = 2048
+private const val MAX_2K_VIDEO_SHORT_SIDE = 1152
 
 /** 用视频轨的码率、帧率和尺寸判断是否需要重编码。 */
 @OptIn(UnstableApi::class)
@@ -64,7 +64,7 @@ private data class VideoEncoding(val mimeType: String, val encoder: MediaCodecIn
  * 必须在协程中调用并挂起等待结果，禁止使用 runBlocking 阻塞主线程。
  *
  * 将本地 MP4 或 MOV 压缩为 MP4，优先保留视频编码，并保留主音轨、限制视频轨码率和帧率。
- * [limitResolutionTo3K] 开启时，按原宽高比将超出 3K 的画面缩小。
+ * 按原宽高比将画面限制在长边 2048、短边 1152 以内，目标码率最高为 8 Mbps，帧率最高为 30 fps。
  * 调用方须先确认源容器。达标、无法解码或没有兼容的输出编码时返回 [source]。
  * 压缩产物由调用方在使用后删除。
  * 读取和编码错误向调用方传播。取消时停止重编码并清理未交付的文件。
@@ -73,7 +73,6 @@ private data class VideoEncoding(val mimeType: String, val encoder: MediaCodecIn
 @OptIn(UnstableApi::class)
 suspend fun compressVideo(
     source: Uri,
-    limitResolutionTo3K: Boolean = false,
     onCompressionStarting: () -> Unit = {},
 ): Uri {
     val muxerFactory = DefaultMuxer.Factory()
@@ -81,14 +80,12 @@ suspend fun compressVideo(
     val longSide = max(video.width, video.height)
     val shortSide = min(video.width, video.height)
     if (shortSide <= 0) throw IOException("Missing video dimensions")
-    val targetShortSide = if (limitResolutionTo3K) {
-        if (longSide > MAX_VIDEO_LONG_SIDE || shortSide > MAX_VIDEO_SHORT_SIDE) {
-            val scaledShortSide = min(MAX_VIDEO_SHORT_SIDE, (shortSide.toLong() * MAX_VIDEO_LONG_SIDE / longSide).toInt())
-            // 编码尺寸按偶数对齐，并向下取整到分辨率上限内。
-            val evenShortSide = scaledShortSide / 2 * 2
-            if (evenShortSide == 0) throw IOException("Cannot fit video dimensions within 3K")
-            evenShortSide
-        } else null
+    val targetShortSide = if (longSide > MAX_2K_VIDEO_LONG_SIDE || shortSide > MAX_2K_VIDEO_SHORT_SIDE) {
+        val scaledShortSide = min(MAX_2K_VIDEO_SHORT_SIDE, (shortSide.toLong() * MAX_2K_VIDEO_LONG_SIDE / longSide).toInt())
+        // 编码尺寸按偶数对齐，并向下取整到分辨率上限内。
+        val evenShortSide = scaledShortSide / 2 * 2
+        if (evenShortSide == 0) throw IOException("Cannot fit video dimensions within 2K")
+        evenShortSide
     } else null
     val reduceFrameRate = video.frameRate > MAX_FRAME_RATE
     if (targetShortSide == null && video.bitrate <= MAX_VIDEO_BITRATE && !reduceFrameRate) return source

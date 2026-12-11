@@ -37,6 +37,7 @@
     <fragment android:id="@+id/coroutineFragment" android:name="com.allan.androidlearning.activities.CoroutineFragment" />
     <fragment android:id="@+id/liveDataFragment" android:name="com.allan.androidlearning.activities.LiveDataFragment" />
     <fragment android:id="@+id/newPhotoPickerFragment" android:name="com.allan.androidlearning.activities.NewPhotoPickerFragment" />
+    <fragment android:id="@+id/motionPhotoQueryFragment" android:name="com.allan.androidlearning.activities.MotionPhotoQueryFragment" />
     <fragment android:id="@+id/darkModeAndLocalesFragment" android:name="com.allan.androidlearning.activities.DarkModeAndLocalesFragment" />
     <fragment android:id="@+id/webVideoPlayFragment" android:name="com.allan.androidlearning.activities.WebVideoPlayFragment" />
     <fragment android:id="@+id/fontTestFragment" android:name="com.allan.androidlearning.activities.FontTestFragment" />

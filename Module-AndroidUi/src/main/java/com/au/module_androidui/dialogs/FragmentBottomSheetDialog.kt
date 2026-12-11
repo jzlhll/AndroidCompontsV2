@@ -20,7 +20,6 @@ import com.au.module_androidui.R
 import com.au.module_androidui.ui.base.AbsBottomDialog
 import com.au.module_androidui.ui.base.BeforeDismissBottomSheetDialog
 import com.au.module_androidui.ui.base.BeforeDismissBottomSheetDialog.Companion.DEFAULT_TOP_DRAG_AREA_HEIGHT_DP
-import com.au.module_androidui.ui.observeBottomSheetMaxWidth
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlin.math.max
 import kotlin.math.min
@@ -225,8 +224,6 @@ class FragmentBottomSheetDialog() : AbsBottomDialog(false) {
         return root
     }
 
-    private var stopObservingPageWidth: (() -> Unit)? = null
-
     override fun onStart() {
         if (arguments?.getBoolean("dispatchInsetsAnimation", true) == false) {
             window?.decorView?.let { decorView ->
@@ -243,21 +240,6 @@ class FragmentBottomSheetDialog() : AbsBottomDialog(false) {
             }
         }
         super.onStart()
-        val sheetDialog = dialog as? BottomSheetDialog ?: return
-        val sheet = sheetDialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet) ?: return
-        val behavior = sheetDialog.behavior
-        stopObservingPageWidth = requireActivity().observeBottomSheetMaxWidth { maxWidth ->
-            if (behavior.maxWidth != maxWidth) {
-                behavior.maxWidth = maxWidth
-                sheet.requestLayout()
-            }
-        }
-    }
-
-    override fun onStop() {
-        stopObservingPageWidth?.invoke()
-        stopObservingPageWidth = null
-        super.onStop()
     }
 
     override fun onResume() {

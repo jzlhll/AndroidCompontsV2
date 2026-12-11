@@ -10,7 +10,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -36,7 +35,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -51,7 +49,6 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsAnimationCompat
-import com.au.module_androidui.ui.observeBottomSheetMaxWidth
 import com.au.module_androiduiex.styles.ComposeColors
 import com.au.module_androiduiex.styles.ComposeDimens
 import com.au.module_androiduiex.styles.ComposeTypography
@@ -110,15 +107,6 @@ fun ComposeBottomSheet(
     require(maxHeightInset >= 0.dp) { "maxHeightInset must be >= 0.dp" }
 
     val density = LocalDensity.current
-    val context = LocalContext.current
-    val materialMaxWidth = BottomSheetDefaults.SheetMaxWidth
-    var maxSheetWidth by remember(context, density) { mutableStateOf(materialMaxWidth) }
-    DisposableEffect(context, density) {
-        val stopObserving = context.observeBottomSheetMaxWidth { width ->
-            maxSheetWidth = with(density) { width.toDp() }
-        }
-        onDispose { stopObserving?.invoke() }
-    }
     val windowHeight = LocalWindowInfo.current.containerDpSize.height
     val statusBarHeight = with(density) {
         WindowInsets.statusBars.getTop(this).toDp()
@@ -149,7 +137,6 @@ fun ComposeBottomSheet(
         ModalBottomSheet(
             onDismissRequest = { currentOnDismissRequest() },
             sheetState = sheetState,
-            sheetMaxWidth = maxSheetWidth,
             sheetGesturesEnabled = canCancel,
             modifier = modifier,
             shape = SheetShape,

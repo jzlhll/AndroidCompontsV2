@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="motion_photo_query_run">查询近期照片</string>
+    <string name="motion_photo_query_running">正在查询</string>
+    <string name="motion_photo_query_no_permission">请允许读取照片后再查询</string>
+    <string name="motion_photo_query_failed">查询失败 · %1$s</string>
+</resources>

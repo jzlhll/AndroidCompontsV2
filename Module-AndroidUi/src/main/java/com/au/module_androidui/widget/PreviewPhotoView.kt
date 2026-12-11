@@ -2,8 +2,10 @@ package  com.au.module_androidui.widget
 
 import android.animation.ValueAnimator
 import android.content.Context
-import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Matrix
+import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
@@ -11,7 +13,10 @@ import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.ViewConfiguration
 import android.view.animation.DecelerateInterpolator
+import androidx.core.graphics.withSave
 import com.google.android.material.imageview.ShapeableImageView
+import com.google.android.material.shape.ShapeAppearanceModel
+import com.google.android.material.shape.ShapeAppearancePathProvider
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -34,14 +39,20 @@ class PreviewPhotoView @JvmOverloads constructor(
     // 最终应用到 ImageView 的矩阵。
     private val drawMatrix = Matrix()
 
+    private val baseImageRect = RectF()
+
     // 临时计算图片显示区域。
     private val displayRect = RectF()
 
-    // 临时计算 drawable 原始区域。
-    private val drawableRect = RectF()
-
     // 当前矩阵数值缓存。
     private val matrixValues = FloatArray(9)
+
+    private val imageShape = shapeAppearanceModel
+    private val imageShapePath = Path()
+    private val shapePathProvider = ShapeAppearancePathProvider.getInstance()
+    private var initialHorizontalInset = 0
+    private var initialBottomInset = 0
+    private var preferredAspectRatio: Float? = null
 
     // 触摸系统判定滑动的阈值。
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -70,15 +81,41 @@ class PreviewPhotoView @JvmOverloads constructor(
     // 是否已经进入拖拽。
     private var isDragging = false
 
-    // 是否等待下一次布局后重置矩阵。
-    private var pendingReset = false
-
     // 是否锁定为 Matrix 绘制模式。
     private var matrixScaleTypeLocked = false
 
     init {
+        // 圆角跟随矩阵变换后的图片边缘，视图本身只限定可绘制范围。
+        shapeAppearanceModel = ShapeAppearanceModel.builder().build()
         super.setScaleType(ScaleType.MATRIX)
         matrixScaleTypeLocked = true
+    }
+
+    /** 设置图片初始适配区域的留白，放大和平移时使用整个控件的范围。 */
+    fun setInitialInsets(horizontal: Int, bottom: Int) {
+        initialHorizontalInset = horizontal
+        initialBottomInset = bottom
+        resetZoom()
+    }
+
+    /** 指定预览画面的宽高比，为空时使用 drawable 的比例。 */
+    fun setDisplayAspectRatio(aspectRatio: Float?) {
+        preferredAspectRatio = aspectRatio
+        resetZoom()
+    }
+
+    /** 返回当前预览画面区域，坐标相对于控件左上角。 */
+    fun displayedImageBounds(): Rect? {
+        if (preferredAspectRatio == null && imageShapePath.isEmpty) return null
+        val bounds = getDisplayRect() ?: return null
+        val result = Rect()
+        bounds.round(result)
+        return if (result.isEmpty) null else result
+    }
+
+    override fun setEnabled(enabled: Boolean) {
+        if (!enabled) snapBackAnimator?.cancel()
+        super.setEnabled(enabled)
     }
 
     /**
@@ -93,17 +130,14 @@ class PreviewPhotoView @JvmOverloads constructor(
 
     override fun setImageDrawable(drawable: Drawable?) {
         super.setImageDrawable(drawable)
-        scheduleReset()
-    }
-
-    override fun setImageBitmap(bm: Bitmap?) {
-        super.setImageBitmap(bm)
-        scheduleReset()
-    }
-
-    override fun setImageResource(resId: Int) {
-        super.setImageResource(resId)
-        scheduleReset()
+        if (!matrixScaleTypeLocked) return
+        if (preferredAspectRatio == null) {
+            resetZoom()
+        } else {
+            // 视频首帧替换缩略图时保留用户的缩放和平移。
+            updateBaseMatrix()
+            applyMatrix()
+        }
     }
 
     override fun setScaleType(scaleType: ScaleType?) {
@@ -120,9 +154,17 @@ class PreviewPhotoView @JvmOverloads constructor(
         resetZoom()
     }
 
+    override fun onDraw(canvas: Canvas) {
+        if (imageShapePath.isEmpty) return
+        canvas.withSave {
+            clipPath(imageShapePath)
+            super.onDraw(this)
+        }
+    }
+
     @Suppress("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (drawable == null) {
+        if (!isEnabled || drawable == null) {
             return super.onTouchEvent(event)
         }
 
@@ -198,34 +240,32 @@ class PreviewPhotoView @JvmOverloads constructor(
         super.onDetachedFromWindow()
     }
 
-    // 等待图片加载或布局完成后重置，避免 Glide 异步设置 drawable 时矩阵失效。
-    private fun scheduleReset() {
-        pendingReset = true
-        post {
-            if (!pendingReset) return@post
-            pendingReset = false
-            resetZoom()
-        }
-    }
-
-    // 根据当前 drawable 和控件尺寸计算 fitCenter 基础矩阵。
+    // 先确定画面区域，再等比填充实际封面，避免缩略图的比例改变视频区域。
     private fun updateBaseMatrix() {
-        val cur = drawable ?: return
-        val viewWidth = width - paddingLeft - paddingRight
-        val viewHeight = height - paddingTop - paddingBottom
-        if (viewWidth <= 0 || viewHeight <= 0 || cur.intrinsicWidth <= 0 || cur.intrinsicHeight <= 0) {
-            return
-        }
-
-        drawableRect.set(0f, 0f, cur.intrinsicWidth.toFloat(), cur.intrinsicHeight.toFloat())
-        displayRect.set(
-            paddingLeft.toFloat(),
-            paddingTop.toFloat(),
-            (width - paddingRight).toFloat(),
-            (height - paddingBottom).toFloat(),
-        )
         baseMatrix.reset()
-        baseMatrix.setRectToRect(drawableRect, displayRect, Matrix.ScaleToFit.CENTER)
+        baseImageRect.setEmpty()
+        val viewWidth = width - 2 * initialHorizontalInset
+        val viewHeight = height - initialBottomInset
+        if (viewWidth <= 0 || viewHeight <= 0) return
+
+        val current = drawable
+        val sourceWidth = current?.intrinsicWidth ?: 0
+        val sourceHeight = current?.intrinsicHeight ?: 0
+        val hasSourceSize = sourceWidth > 0 && sourceHeight > 0
+        val aspectRatio = preferredAspectRatio ?: if (hasSourceSize) sourceWidth.toFloat() / sourceHeight else return
+        val frameWidth = min(viewWidth.toFloat(), viewHeight * aspectRatio)
+        val frameHeight = frameWidth / aspectRatio
+        val left = (width - frameWidth) / 2f
+        val top = (viewHeight - frameHeight) / 2f
+        baseImageRect.set(left, top, left + frameWidth, top + frameHeight)
+        if (!hasSourceSize) return
+
+        val scale = max(frameWidth / sourceWidth, frameHeight / sourceHeight)
+        baseMatrix.setScale(scale, scale)
+        baseMatrix.postTranslate(
+            baseImageRect.centerX() - sourceWidth * scale / 2f,
+            baseImageRect.centerY() - sourceHeight * scale / 2f,
+        )
     }
 
     // 应用基础矩阵与用户矩阵。
@@ -233,39 +273,29 @@ class PreviewPhotoView @JvmOverloads constructor(
         drawMatrix.set(baseMatrix)
         drawMatrix.postConcat(suppMatrix)
         imageMatrix = drawMatrix
+        imageShapePath.rewind()
+        getDisplayRect()?.let { shapePathProvider.calculatePath(imageShape, 1f, it, imageShapePath) }
+        invalidate()
     }
 
     // 修正位移，保证图片不会脱离预览区域。
     private fun fixTranslation() {
         val rect = getDisplayRect() ?: return
-        val viewWidth = width.toFloat()
-        val viewHeight = height.toFloat()
-        var deltaX = 0f
-        var deltaY = 0f
-
-        deltaX = if (rect.width() <= viewWidth) {
-            viewWidth / 2f - rect.centerX()
-        } else if (rect.left > 0f) {
-            -rect.left
-        } else if (rect.right < viewWidth) {
-            viewWidth - rect.right
-        } else {
-            0f
-        }
-
-        deltaY = if (rect.height() <= viewHeight) {
-            viewHeight / 2f - rect.centerY()
-        } else if (rect.top > 0f) {
-            -rect.top
-        } else if (rect.bottom < viewHeight) {
-            viewHeight - rect.bottom
-        } else {
-            0f
-        }
+        val deltaX = translationToBounds(rect.left, rect.right, width.toFloat(), baseImageRect.centerX())
+        val deltaY = translationToBounds(rect.top, rect.bottom, height.toFloat(), baseImageRect.centerY())
 
         if (deltaX != 0f || deltaY != 0f) {
             suppMatrix.postTranslate(deltaX, deltaY)
         }
+    }
+
+    // 未铺满该方向时保留初始中心，超出后允许拖到两端。
+    private fun translationToBounds(start: Float, end: Float, viewport: Float, initialCenter: Float): Float {
+        val size = end - start
+        if (size > viewport) return min(max(0f, viewport - end), -start)
+        val halfSize = size / 2f
+        val center = min(max(initialCenter, halfSize), viewport - halfSize)
+        return center - (start + halfSize)
     }
 
     // 松手后回弹到合法显示区域。
@@ -351,12 +381,8 @@ class PreviewPhotoView @JvmOverloads constructor(
 
     // 获取当前图片显示区域。
     private fun getDisplayRect(): RectF? {
-        val cur = drawable ?: return null
-        if (cur.intrinsicWidth <= 0 || cur.intrinsicHeight <= 0) return null
-        drawableRect.set(0f, 0f, cur.intrinsicWidth.toFloat(), cur.intrinsicHeight.toFloat())
-        drawMatrix.set(baseMatrix)
-        drawMatrix.postConcat(suppMatrix)
-        drawMatrix.mapRect(displayRect, drawableRect)
+        if (baseImageRect.isEmpty) return null
+        suppMatrix.mapRect(displayRect, baseImageRect)
         return displayRect
     }
 
@@ -367,11 +393,17 @@ class PreviewPhotoView @JvmOverloads constructor(
         }
 
         override fun onScale(detector: ScaleGestureDetector): Boolean {
+            if (baseImageRect.isEmpty) return false
             val currentScale = getSuppScale()
-            val targetScale = min(max(currentScale * detector.scaleFactor, MIN_SUPP_SCALE), MAX_SUPP_SCALE)
-            val factor = targetScale / currentScale
-            suppMatrix.postScale(factor, factor, detector.focusX, detector.focusY)
-            fixTranslation()
+            val maximumScale = max(MAX_SUPP_SCALE, max(width / baseImageRect.width(), height / baseImageRect.height()))
+            val targetScale = min(max(currentScale * detector.scaleFactor, MIN_SUPP_SCALE), maximumScale)
+            if (targetScale == MIN_SUPP_SCALE) {
+                suppMatrix.reset()
+            } else {
+                val factor = targetScale / currentScale
+                suppMatrix.postScale(factor, factor, detector.focusX, detector.focusY)
+                fixTranslation()
+            }
             applyMatrix()
             return true
         }

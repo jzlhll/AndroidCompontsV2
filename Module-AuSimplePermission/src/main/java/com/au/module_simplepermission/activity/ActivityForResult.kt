@@ -15,6 +15,11 @@ import com.au.module_simplepermission.IContractResult
  */
 class ActivityForResult(cxt:Any) : IContractResult<Intent, ActivityResult>(cxt, ActivityResultContracts.StartActivityForResult()) {
 
+    /** 在注册时绑定结果接收方，页面重建后仍可接收在途结果。 */
+    constructor(cxt: Any, callback: ActivityResultCallback<ActivityResult>) : this(cxt) {
+        setResultCallback(callback)
+    }
+
     /**
      * 启动activity
      */
