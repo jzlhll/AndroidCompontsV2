@@ -18,6 +18,7 @@ import android.provider.MediaStore
  * @param orientation 媒体旋转角度
  * @param isCamera 是否来自系统相机目录
  * @param isScreenshot 是否来自系统截图目录
+ * @param isLivePhoto 系统媒体库是否明确标记为动态照片
  *
  * size、duration、modifyTime、width、height 无法解析时为 0，
  * isCamera、isScreenshot 无法解析时为 false，其余可选字段无法解析时为 null。
@@ -36,6 +37,7 @@ data class MediaFile(
     val isCamera: Boolean = false,
     val isScreenshot: Boolean = false,
     val isVideo: Boolean = mimeType?.startsWith("video/") == true,
+    val isLivePhoto: Boolean = false,
 )
 
 val MediaFile.contentUri: Uri

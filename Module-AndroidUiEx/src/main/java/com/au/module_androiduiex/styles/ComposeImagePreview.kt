@@ -33,9 +33,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.bumptech.glide.load.DecodeFormat
+import com.bumptech.glide.load.Key as GlideKey
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -88,6 +92,7 @@ fun ComposeImagePreview(
     modifier: Modifier = Modifier,
     gesturesEnabled: Boolean = true,
     diskCacheStrategy: DiskCacheStrategy = DiskCacheStrategy.AUTOMATIC,
+    signature: GlideKey? = null,
 ) {
     ComposeImagePreviewContainer(
         previewKey = model,
@@ -106,7 +111,11 @@ fun ComposeImagePreview(
             cornerRadius = cornerRadius,
             diskCacheStrategy = diskCacheStrategy,
             contentScale = ContentScale.Fit,
-        ) { it.format(DecodeFormat.PREFER_ARGB_8888) }
+            logicalImageKey = model to signature,
+        ) { request ->
+            if (signature != null) request.signature(signature)
+            request.format(DecodeFormat.PREFER_ARGB_8888)
+        }
     }
 }
 
@@ -114,6 +123,7 @@ fun ComposeImagePreview(
  * 支持缩放和平移的单图预览容器。
  *
  * [modifier] 决定图片能够绘制的最大区域，初始 padding 决定默认适配图片的内部区域。
+ * 父布局已有实际视口宽高时可传入 [viewportSize]，省去容器内的子组合。
  * [previewKey] 变化时会重置预览状态，[imageContent] 需按传入的宽高绘制图片。
  * [fitWidth] 为 true 时图片始终按可用宽度等比展示，超出可用高度的部分允许溢出。
  * 图片到达内部区域边缘后会消费完当前拖拽；下一次从边缘向外拖拽时不消费事件，供父容器接管。
@@ -146,6 +156,12 @@ fun ComposeImagePreviewContainer(
     onImageBoundsChanged: ((Rect) -> Unit)? = null,
     onSingleTap: (() -> Unit)? = null,
     panAcrossFullViewport: Boolean = false,
+    canStartDismiss: () -> Boolean = { previewState.isAtRest },
+    resetZoomWhenDisabled: Boolean = true,
+    zoomEnabled: Boolean = true,
+    doubleTapZoomScale: Float = MinPreviewScale,
+    layoutZoom: Boolean = false,
+    viewportSize: DpSize? = null,
     imageContent: @Composable (width: Dp, height: Dp) -> Unit,
 ) {
     var lastTapUpTime by remember(previewKey) { mutableLongStateOf(0L) }
@@ -162,35 +178,35 @@ fun ComposeImagePreviewContainer(
     val currentOnExpandDragCancel by rememberUpdatedState(onExpandDragCancel)
     val currentOnImageBoundsChanged by rememberUpdatedState(onImageBoundsChanged)
     val currentDismissGestureEnabled by rememberUpdatedState(dismissGestureEnabled)
+    val currentCanStartDismiss by rememberUpdatedState(canStartDismiss)
     val currentExpandGestureEnabled by rememberUpdatedState(expandGestureEnabled)
     val currentGesturesEnabled by rememberUpdatedState(gesturesEnabled)
+    val currentZoomEnabled by rememberUpdatedState(zoomEnabled)
     val currentPreviewState by rememberUpdatedState(previewState)
 
     DisposableEffect(previewKey) {
         onDispose { singleTapJob?.cancel() }
     }
 
-    LaunchedEffect(gesturesEnabled) {
+    LaunchedEffect(gesturesEnabled, resetZoomWhenDisabled) {
         if (!gesturesEnabled) {
             singleTapJob?.cancel()
-            previewState.imageScale = MinPreviewScale
-            previewState.settledZoomLimit = MinPreviewScale
-            previewState.imageOffset = Offset.Zero
+            if (resetZoomWhenDisabled) {
+                previewState.imageScale = MinPreviewScale
+                previewState.settledZoomLimit = MinPreviewScale
+                previewState.imageOffset = Offset.Zero
+            }
             lastTapUpTime = 0L
         }
     }
 
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .clipToBounds(),
-    ) {
-        val calculatedWidth = maxWidth - initialHorizontalPadding * 2
-        val calculatedHeight = maxHeight - initialTopPadding - initialBottomPadding
+    PreviewViewport(viewportSize, modifier.fillMaxSize().clipToBounds()) { size ->
+        val calculatedWidth = size.width - initialHorizontalPadding * 2
+        val calculatedHeight = size.height - initialTopPadding - initialBottomPadding
         val availableWidth = if (calculatedWidth > 0.dp) calculatedWidth else 0.dp
         val availableHeight = if (calculatedHeight > 0.dp) calculatedHeight else 0.dp
         if (availableWidth == 0.dp || availableHeight == 0.dp) {
-            return@BoxWithConstraints
+            return@PreviewViewport
         }
 
         val safeAspectRatio = if (imageAspectRatio.isFinite() && imageAspectRatio > 0f) {
@@ -210,8 +226,8 @@ fun ComposeImagePreviewContainer(
         }
 
         val density = LocalDensity.current
-        val containerWidthPx = with(density) { maxWidth.toPx() }
-        val containerHeightPx = with(density) { maxHeight.toPx() }
+        val containerWidthPx = with(density) { size.width.toPx() }
+        val containerHeightPx = with(density) { size.height.toPx() }
         val innerTopPx = with(density) { initialTopPadding.toPx() }
         val availableWidthPx = with(density) { availableWidth.toPx() }
         val availableHeightPx = with(density) { availableHeight.toPx() }
@@ -252,6 +268,7 @@ fun ComposeImagePreviewContainer(
                 val down = awaitFirstDown(requireUnconsumed = false)
                 singleTapJob?.cancel()
                 if (!currentGesturesEnabled) return@awaitEachGesture
+                val canDismissFromStart = currentDismissGestureEnabled && currentCanStartDismiss()
                 val gestureImageWidthPx = currentImageWidthPx
                 val gestureImageHeightPx = currentImageHeightPx
                 val viewport = panViewport
@@ -313,7 +330,7 @@ fun ComposeImagePreviewContainer(
                                 pastTouchSlop = true
                                 dismissDragging = currentDismissGestureEnabled &&
                                     !hadMultiplePointers &&
-                                    currentPreviewState.isAtRest &&
+                                    canDismissFromStart &&
                                     accumulatedPan.y > 0f &&
                                     abs(accumulatedPan.y) > abs(accumulatedPan.x) &&
                                     currentOnDismissDragStart != null
@@ -360,7 +377,7 @@ fun ComposeImagePreviewContainer(
                                     change.consume()
                                 }
                             }
-                        } else if (pastTouchSlop && !handedOffToParent) {
+                        } else if (pastTouchSlop && !handedOffToParent && currentZoomEnabled) {
                             val centroid = event.calculateCentroid(useCurrent = false)
                             val currentScale = currentPreviewState.imageScale
                             val nextScale = max(
@@ -415,8 +432,16 @@ fun ComposeImagePreviewContainer(
                         lastTapUpTime = 0L
                     } else if (!canceled && !pastTouchSlop && !hadMultiplePointers) {
                         if (isSecondTap) {
-                            currentPreviewState.imageScale = MinPreviewScale
-                            currentPreviewState.imageOffset = Offset.Zero
+                            val scale = if (currentZoomEnabled && currentPreviewState.isAtRest) {
+                                min(doubleTapZoomScale, currentMaximumImageScale)
+                            } else MinPreviewScale
+                            val focusOffset = (gestureImageCenter - down.position) * (scale - 1f)
+                            val bounds = imagePanBounds(viewport, gestureImageCenter, gestureImageWidthPx, gestureImageHeightPx, scale)
+                            currentPreviewState.imageScale = scale
+                            currentPreviewState.imageOffset = if (scale == MinPreviewScale) Offset.Zero else Offset(
+                                min(max(focusOffset.x, bounds.left), bounds.right),
+                                min(max(focusOffset.y, bounds.top), bounds.bottom),
+                            )
                             lastTapUpTime = 0L
                         } else if (upTime - down.uptimeMillis <= viewConfiguration.longPressTimeoutMillis) {
                             lastTapUpTime = upTime
@@ -470,16 +495,34 @@ fun ComposeImagePreviewContainer(
                     .onGloballyPositioned { coordinates ->
                         currentOnImageBoundsChanged?.invoke(coordinates.boundsInWindow())
                     }
-                    .graphicsLayer {
+                    .then(if (layoutZoom) Modifier else Modifier.graphicsLayer {
                         scaleX = previewState.imageScale
                         scaleY = previewState.imageScale
                         translationX = previewState.imageOffset.x
                         translationY = previewState.imageOffset.y
-                    },
+                    }),
             ) {
-                imageContent(imageWidth, imageHeight)
+                if (layoutZoom) {
+                    // SurfaceView 需要真实的布局位置和尺寸，窗口坐标仍按未放大的外框上报。
+                    val width = imageWidth * previewState.imageScale
+                    val height = imageHeight * previewState.imageScale
+                    Box(Modifier.fillMaxSize().wrapContentSize(Alignment.Center, unbounded = true)
+                        .absoluteOffset { IntOffset(previewState.imageOffset.x.roundToInt(), previewState.imageOffset.y.roundToInt()) }
+                        .requiredSize(width, height)) {
+                        imageContent(width, height)
+                    }
+                } else imageContent(imageWidth, imageHeight)
             }
         }
+    }
+}
+
+@Composable
+private fun PreviewViewport(size: DpSize?, modifier: Modifier, content: @Composable (DpSize) -> Unit) {
+    if (size != null) {
+        Box(modifier) { content(size) }
+    } else {
+        BoxWithConstraints(modifier) { content(DpSize(maxWidth, maxHeight)) }
     }
 }
 

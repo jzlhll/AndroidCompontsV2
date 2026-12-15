@@ -12,6 +12,8 @@ class ToastBottomBuilder : AbsToastBuilder<ToastBottomBuilder>() {
     var mIconResId: Int? = null // icon res id
     var mIconOnRight = false
     private var queued = false
+    private var tag: String? = null
+    private var replacing: String? = null
     private var actionText: String? = null
     private var onAction: (() -> Unit)? = null
 
@@ -27,6 +29,18 @@ class ToastBottomBuilder : AbsToastBuilder<ToastBottomBuilder>() {
      */
     fun setQueued(queued: Boolean = true): ToastBottomBuilder {
         this.queued = queued
+        return this
+    }
+
+    /** Marks the toast so a later toast can take its place via [setReplacing]. */
+    fun setTag(tag: String): ToastBottomBuilder {
+        this.tag = tag
+        return this
+    }
+
+    /** Drops pending toasts with [tag] and covers the one on screen instead of waiting for it. */
+    fun setReplacing(tag: String?): ToastBottomBuilder {
+        replacing = tag
         return this
     }
 
@@ -46,6 +60,8 @@ class ToastBottomBuilder : AbsToastBuilder<ToastBottomBuilder>() {
         ToastBottomMainHandler.enqueue(
             readyAt = SystemClock.uptimeMillis() + delayTs,
             queued = queued,
+            tag = tag,
+            replacing = replacing,
         ) {
             decorViewProvider?.invoke()?.let { decorView ->
                 bottomAnimHelper.toast(

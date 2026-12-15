@@ -68,8 +68,11 @@ suspend fun exportFileToDownload(outputFileName: String, sourceFile: File): Stri
     }
 }
 
+/** MediaStore 拒绝发布，且已确认删除尚未发布的临时条目。 */
+class MediaPublishRejectedException(cause: IllegalArgumentException) : IllegalArgumentException(cause)
+
 /**
- * 保存文件（支持大文件）
+ * 保存文件（支持大文件）。仅 [MediaPublishRejectedException] 表示发布被拒且已回滚。
  */
 fun saveFileToPublicDirectory(
     context: Context,
@@ -89,19 +92,27 @@ fun saveFileToPublicDirectory(
         values.put(MediaStore.MediaColumns.IS_PENDING, 1)
     } ?: return null
 
-    var published = false
+    var needsCleanup = true
     try {
         val bytes = resolver.openOutputStream(uri)?.use { output ->
             origFile.inputStream().use { input -> input.copyTo(output) }
         } ?: return null
         if (bytes == 0L) return null
         val values = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
-        published = resolver.update(uri, values, null, null) > 0
-        if (!published) return null
+        try {
+            if (resolver.update(uri, values, null, null) <= 0) return null
+        } catch (error: IllegalArgumentException) {
+            // 仅在发布阶段被拒且条目仍处于待发布状态时，允许调用方改用兼容文件。
+            val removed = ignoreError { resolver.delete(uri, "${MediaStore.MediaColumns.IS_PENDING}=1", null) }
+            needsCleanup = false
+            if (removed == 1) throw MediaPublishRejectedException(error)
+            throw error
+        }
+        needsCleanup = false
         if (deleteOldFile) ignoreError { origFile.delete() }
         return uri
     } finally {
-        if (!published) ignoreError { resolver.delete(uri, null, null) }
+        if (needsCleanup) ignoreError { resolver.delete(uri, null, null) }
     }
 }
 

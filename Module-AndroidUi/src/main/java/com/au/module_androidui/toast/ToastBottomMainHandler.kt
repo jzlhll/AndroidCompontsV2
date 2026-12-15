@@ -15,23 +15,38 @@ object ToastBottomMainHandler : Handler(Looper.getMainLooper()) {
     private const val SHOW_NEXT = 2
     private const val FINISHED = 3
 
-    private class Entry(val readyAt: Long, val queued: Boolean, val show: () -> View?)
+    private class Entry(
+        val readyAt: Long,
+        val queued: Boolean,
+        val tag: String?,
+        val replacing: String?,
+        val show: () -> View?,
+    )
 
     private val entries = ArrayDeque<Entry>()
     private var activeToast: Any? = null
     private var activeQueued = false
+    private var activeTag: String? = null
 
     /**
      * 立即登记底部提示，readyAt 使用 uptimeMillis 时间基准表示最早展示时间。
      */
-    fun enqueue(readyAt: Long, queued: Boolean, show: () -> View?) {
-        obtainMessage(ENQUEUE, Entry(readyAt, queued, show)).sendToTarget()
+    fun enqueue(
+        readyAt: Long,
+        queued: Boolean,
+        tag: String? = null,
+        replacing: String? = null,
+        show: () -> View?,
+    ) {
+        obtainMessage(ENQUEUE, Entry(readyAt, queued, tag, replacing, show)).sendToTarget()
     }
 
     override fun handleMessage(message: Message) {
         when (message.what) {
             ENQUEUE -> {
-                entries.addLast(message.obj as Entry)
+                val entry = message.obj as Entry
+                entry.replacing?.let(::release)
+                entries.addLast(entry)
                 showNext()
             }
             SHOW_NEXT -> showNext()
@@ -39,9 +54,19 @@ object ToastBottomMainHandler : Handler(Looper.getMainLooper()) {
                 if (message.obj !== activeToast) return
                 activeToast = null
                 activeQueued = false
+                activeTag = null
                 showNext()
             }
         }
+    }
+
+    // Drops pending toasts with the tag; the one on screen stays until the next toast covers it.
+    private fun release(tag: String) {
+        entries.removeAll { it.tag == tag }
+        if (activeTag != tag) return
+        activeToast = null
+        activeQueued = false
+        activeTag = null
     }
 
     private fun showNext() {
@@ -77,6 +102,7 @@ object ToastBottomMainHandler : Handler(Looper.getMainLooper()) {
         val token = Any()
         activeToast = token
         activeQueued = entry.queued
+        activeTag = entry.tag
         toastView.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) = Unit
 

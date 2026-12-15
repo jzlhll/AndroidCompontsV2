@@ -1,4 +1,4 @@
-package com.au.module_androidui.toast
+package com.au.module_androidui.toast 
 
 import android.text.Spanned
 import android.view.ViewGroup

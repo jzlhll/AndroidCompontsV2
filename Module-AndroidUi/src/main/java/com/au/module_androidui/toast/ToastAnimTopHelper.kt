@@ -1,5 +1,5 @@
 package com.au.module_androidui.toast
-
+ 
 import android.text.Spanned
 import android.view.LayoutInflater
 import android.view.View

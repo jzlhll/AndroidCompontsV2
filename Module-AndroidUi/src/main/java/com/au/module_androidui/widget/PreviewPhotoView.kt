@@ -104,6 +104,9 @@ class PreviewPhotoView @JvmOverloads constructor(
         resetZoom()
     }
 
+    /** 图片缩放或移动后同步叠加在同一区域的播放画面。 */
+    var onDisplayBoundsChanged: ((Rect) -> Unit)? = null
+
     /** 返回当前预览画面区域，坐标相对于控件左上角。 */
     fun displayedImageBounds(): Rect? {
         if (preferredAspectRatio == null && imageShapePath.isEmpty) return null
@@ -275,6 +278,7 @@ class PreviewPhotoView @JvmOverloads constructor(
         imageMatrix = drawMatrix
         imageShapePath.rewind()
         getDisplayRect()?.let { shapePathProvider.calculatePath(imageShape, 1f, it, imageShapePath) }
+        onDisplayBoundsChanged?.let { callback -> displayedImageBounds()?.let(callback) }
         invalidate()
     }
 

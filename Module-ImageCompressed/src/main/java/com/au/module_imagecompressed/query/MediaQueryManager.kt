@@ -7,6 +7,7 @@ import android.database.Cursor
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.ext.SdkExtensions
 import android.provider.MediaStore
 import android.provider.MediaStore.Files.FileColumns
 import kotlinx.coroutines.Dispatchers
@@ -117,7 +118,9 @@ class MediaQueryManager(
         requireCursor: Boolean = false,
     ): List<MediaFile> = withContext(Dispatchers.IO) {
         val mediaList = mutableListOf<MediaFile>()
-        // 图片/视频通用投影列
+        val supportsSpecialFormat = Build.VERSION.SDK_INT >= 37 ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 21)
         val projection = arrayOf(
             FileColumns._ID,
             FileColumns.DISPLAY_NAME,
@@ -131,7 +134,7 @@ class MediaQueryManager(
             FileColumns.HEIGHT,
             FileColumns.ORIENTATION,
             FileColumns.RELATIVE_PATH,
-        )
+        ).let { if (supportsSpecialFormat) it + FileColumns.SPECIAL_FORMAT else it }
         // 构建筛选条件：媒体类型 + 可选相册
         val selectionBuilder = StringBuilder()
         val selectionArgs = mutableListOf<String>()
@@ -413,6 +416,7 @@ class MediaQueryManager(
         // 获取所有列索引（全量使用getColumnIndex）
         val idIndex = cursor.getColumnIndex(MediaStore.MediaColumns._ID)
         val nameIndex = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+        val formatIndex = cursor.getColumnIndex(FileColumns.SPECIAL_FORMAT)
         val mediaTypeIndex = cursor.getColumnIndex(FileColumns.MEDIA_TYPE)
         val mimeTypeIndex = cursor.getColumnIndex(MediaStore.MediaColumns.MIME_TYPE)
         val sizeIndex = cursor.getColumnIndex(MediaStore.MediaColumns.SIZE)
@@ -437,6 +441,7 @@ class MediaQueryManager(
             val height = cursor.getIntOrNull(heightIndex) ?: 0
             val orientation = cursor.getIntOrNull(orientationIndex)
             val relativePath = cursor.getStringOrNull(relativePathIndex)
+            val mediaType = cursor.getIntOrNull(mediaTypeIndex)
 
             mediaList.add(
                 MediaFile(
@@ -452,7 +457,9 @@ class MediaQueryManager(
                     orientation = orientation,
                     isCamera = isCameraRelativePath(relativePath),
                     isScreenshot = isScreenshotRelativePath(relativePath),
-                    isVideo = cursor.getIntOrNull(mediaTypeIndex)?.let { it == FileColumns.MEDIA_TYPE_VIDEO }
+                    isLivePhoto = cursor.getIntOrNull(formatIndex) == FileColumns.SPECIAL_FORMAT_MOTION_PHOTO &&
+                        mediaType == FileColumns.MEDIA_TYPE_IMAGE,
+                    isVideo = mediaType?.let { it == FileColumns.MEDIA_TYPE_VIDEO }
                         ?: (mimeType?.startsWith("video/") == true),
                 )
             )

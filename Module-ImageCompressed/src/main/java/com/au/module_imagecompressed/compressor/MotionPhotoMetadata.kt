@@ -8,7 +8,7 @@ private const val CAMERA_NAMESPACE = "http://ns.google.com/photos/1.0/camera/"
 private const val ITEM_NAMESPACE = "http://ns.google.com/photos/1.0/container/item/"
 
 /** 按命名空间识别动态照片标记，兼容属性和元素两种 XMP 表达。 */
-internal fun ExifInterface.hasMotionPhotoMetadata(): Boolean {
+fun ExifInterface.hasMotionPhotoMetadata(): Boolean {
     val xmp = getAttributeBytes(ExifInterface.TAG_XMP) ?: return false
     val parser = Xml.newPullParser().apply {
         setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
