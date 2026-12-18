@@ -523,7 +523,7 @@ fun test() {
             val mediaManager = MediaQueryManager(requireActivity())
             delay(2000)
 
-// 1. 查询所有相册
+// 1.  查询所有相册
             val albums = mediaManager.queryAllAlbums()
             logdNoFile { "albums $albums" }
 // 处理相册列表
